@@ -573,6 +573,19 @@ const SECTIONS = [
         placeholder: '1. PR adds entry to the relevant registry file\n2. Registry CI validator passes (required schema fields populated)\n3. Reviewer = registry owner + domain owner\n…',
         rationale: 'Today\'s incident PR #1472 was partly blocked by 6 new actions missing the CDR-009 required fields. Capture the process so this is rarer.',
         note: 'Worth listing: the schema of a valid entry, the validators that must pass, and the named owner who reviews additions.'
+      },
+      { id: 'q5_11', text: 'AI-generated code — does an AI-authored PR get the same human review as a human-authored one, more, or less?', type: 'radio',
+        options: ['Same gate — human review + all CI checks, regardless of author',
+                  'Stricter — AI-authored PRs need an extra reviewer or senior sign-off',
+                  'Lighter — AI PRs auto-merge once CI is green',
+                  'No distinction — we don\'t label AI-authored PRs'],
+        rationale: 'In an AI-driven workflow the human reviewer is the "loss function" — the gate that catches a bad AI assumption before it ships. AWS\'s AI-DLC is explicit that developers retain ultimate responsibility for validating AI output. The volume of AI-authored code makes it tempting to wave through; decide deliberately rather than by default.',
+        tradeoffs: [
+          { label: 'Same gate', pros: 'Author-agnostic; one standard; review stays meaningful.', cons: 'Reviewer load scales with AI output volume.' },
+          { label: 'Stricter', pros: 'Extra scrutiny where the author can\'t be questioned.', cons: 'Slows the fastest part of the pipeline; can feel like distrust.' },
+          { label: 'Lighter', pros: 'Maximum velocity.', cons: 'Green CI ≠ correct; un-reviewed AI code is how subtle bugs ship at scale.' },
+          { label: 'No distinction', pros: 'No labelling overhead.', cons: 'Can\'t reason about or measure AI-code risk; today.' }
+        ]
       }
     ]
   },
@@ -802,6 +815,19 @@ const SECTIONS = [
           { label: 'Gated', pros: 'Frontend never serves against half-migrated DB; prevents today\'s exact scenario.', cons: 'Requires Railway integration changes; coupling = harder rollback.' },
           { label: 'Independent', pros: 'Frontend ships regardless of backend.', cons: 'Today.' }
         ]
+      },
+      { id: 'q7_12', text: 'AI-generated tests — does the pipeline accept tests authored by AI, and how are they validated before they can gate a merge?', type: 'radio',
+        options: ['Accepted, but a human reviews/approves the test cases before they gate',
+                  'Accepted and trusted automatically once green',
+                  'Generated as a starting point only; humans rewrite before merge',
+                  'Not used — all tests are human-authored'],
+        rationale: 'AI-DLC has AI auto-generate functional, security, and performance tests — but only after humans validate the scenarios and cases does the agent execute them. A test nobody reviewed can pass while asserting the wrong thing, giving false confidence. Decide whether AI tests gate, advise, or seed.',
+        tradeoffs: [
+          { label: 'Human-validated gate', pros: 'Captures AI\'s test-generation leverage while a human confirms the assertions are right.', cons: 'Review effort; humans must actually read generated assertions.' },
+          { label: 'Auto-trusted', pros: 'Fastest; zero review cost.', cons: 'Green tests with wrong assertions lock in bugs as "verified".' },
+          { label: 'Seed only', pros: 'AI does the boilerplate; humans own correctness.', cons: 'Less leverage; rewriting can be slower than writing.' },
+          { label: 'Human-authored only', pros: 'Full control over coverage.', cons: 'Forgoes AI\'s biggest test-coverage win.' }
+        ]
       }
     ]
   },
@@ -975,6 +1001,19 @@ const SECTIONS = [
       { id: 'q10_6', text: 'Heartbeat watchdog — what alert path when it fires?', type: 'textarea',
         placeholder: 'Watchdog → Slack #platform-alerts → on-call pinged\nThreshold: ≥ 3 consecutive missed heartbeats\nResponse SLA: acknowledged within 15 min during business hours\nEscalation: ping secondary if primary doesn\'t ack within 30 min',
         rationale: 'The watchdog exists. The alert path needs documentation so when it fires at 2am, the response is automatic.'
+      },
+      { id: 'q10_7', text: 'AI in operations — can AI analyze telemetry and execute runbook/remediation actions (scaling, restarts, traffic shifts), and what approval gate applies?', type: 'radio',
+        options: ['AI detects + recommends only; a human approves and executes every action',
+                  'AI auto-executes pre-approved low-risk actions; humans approve the rest',
+                  'AI fully auto-remediates within defined guardrails',
+                  'No AI in ops — alerts go straight to on-call'],
+        rationale: 'AI-DLC\'s Operations phase has AI analyze metrics, logs, and traces to detect anomalies and predict SLA violations, then propose runbook actions — executing only when a developer approves, with the developer acting as validator. Decide how much autonomy you grant before an incident, not during one.',
+        tradeoffs: [
+          { label: 'Recommend-only', pros: 'Human reviews every action; safest.', cons: 'Slower MTTR; human-in-loop at 2am.' },
+          { label: 'Tiered (auto low-risk)', pros: 'Fast on safe actions; human gate where it matters.', cons: 'Requires a clear, maintained risk classification of actions.' },
+          { label: 'Auto-remediate', pros: 'Fastest recovery; no human latency.', cons: 'Guardrail gaps let AI take wrong action at scale; hard to audit.' },
+          { label: 'No AI', pros: 'Fully understood paths.', cons: 'Forgoes AI\'s anomaly-detection and triage speed.' }
+        ]
       }
     ]
   },
@@ -1043,6 +1082,19 @@ const SECTIONS = [
           { label: 'Incident only', pros: 'Focused.', cons: 'Misses "almost" stories.' },
           { label: 'Quarterly', pros: 'Pattern view.', cons: 'Loses specifics.' }
         ]
+      },
+      { id: 'q12_5', text: 'In an AI-accelerated workflow, do effort-based metrics (story points, velocity) still mean anything — or do you track delivered business value instead?', type: 'radio',
+        options: ['Replace velocity with business-value / outcome metrics',
+                  'Keep velocity but add business-value tracking alongside',
+                  'Keep velocity as-is',
+                  'No effort metrics tracked today'],
+        rationale: 'AI-DLC argues that when AI collapses the boundary between simple, medium, and hard tasks, effort estimation and velocity lose their meaning, and proposes tracking Business Value instead. Worth deciding before your dashboards quietly keep measuring story points that no longer correlate with anything.',
+        tradeoffs: [
+          { label: 'Business value', pros: 'Measures outcomes, not motion; survives AI speed-up.', cons: 'Harder to define and attribute than points.' },
+          { label: 'Both', pros: 'Keeps a familiar trend while building the new signal.', cons: 'Two metrics to maintain; velocity may mislead.' },
+          { label: 'Velocity as-is', pros: 'Zero change; comparable history.', cons: 'Increasingly meaningless as AI flattens task sizing.' },
+          { label: 'None', pros: 'No overhead.', cons: 'No feedback loop on whether AI speed translates to value.' }
+        ]
       }
     ]
   },
@@ -1095,6 +1147,116 @@ const SECTIONS = [
           { label: 'Hit-driven', pros: 'Reading is relevant.', cons: 'Engineers may not realise there\'s a doc.' },
           { label: 'Optional', pros: 'Cultural; doesn\'t feel mandated.', cons: 'New joiners default to "do whatever."' }
         ]
+      }
+    ]
+  },
+  { id: 's14', title: '14. AI-Driven Development Lifecycle (AI-DLC)',
+    purpose: 'Where AI sits in your build process. As AI moves from autocomplete to orchestrating planning, decomposition, design, and testing, the lifecycle needs explicit rules for what AI proposes, where a human must approve, and how AI-generated artefacts are governed. Framed on AWS\'s AI-Driven Development Lifecycle (AI-DLC). Skip this section if AI is not part of your workflow.',
+    questions: [
+      { id: 'q14_1', text: 'AI posture — where on the spectrum is the team today?', type: 'radio',
+        options: ['AI-Assisted — humans do the work; AI augments fine-grained tasks (autocomplete, snippets)',
+                  'AI-Driven — AI proposes plans / decomposition / designs; humans validate and approve',
+                  'AI-Autonomous — AI executes end-to-end with minimal human oversight',
+                  'No AI in the workflow'],
+        rationale: 'AI-DLC distinguishes the AI-Assisted era (AI merely augments) from the AI-Driven era (AI orchestrates planning and decomposition, humans approve), and is explicit that current AI is not yet reliable enough to be safely autonomous. Naming your posture sets the expectation behind every rule below.',
+        tradeoffs: [
+          { label: 'AI-Assisted', pros: 'Low risk; familiar; humans keep full control.', cons: 'Leaves most of AI\'s planning/decomposition leverage on the table.' },
+          { label: 'AI-Driven', pros: 'Captures AI\'s leverage while humans stay accountable at decision points.', cons: 'Requires disciplined approval gates and new rituals to learn.' },
+          { label: 'AI-Autonomous', pros: 'Maximum velocity.', cons: 'Outruns current AI reliability and interpretability; hard to keep safe and auditable.' }
+        ]
+      },
+      { id: 'q14_2', text: 'Human approval gates — at which junctures MUST a human validate AI output before work continues?', type: 'checkbox',
+        options: ['Requirements / user stories, before decomposition',
+                  'Task decomposition (the plan), before execution',
+                  'Architecture & design decisions (ADRs)',
+                  'Generated code, before merge',
+                  'Generated tests, before they gate',
+                  'Deployment / release to production',
+                  'Operational remediation actions'],
+        rationale: 'AI-DLC\'s central safeguard is human validation acting as a "loss function" — catching and pruning wrong or wasteful work before it snowballs downstream. Decide explicitly where the gate sits rather than letting it be implicit per-engineer.',
+        note: 'Fewer gates = faster, but more room for a single bad AI assumption to propagate. Put gates where a wrong call is expensive or hard to reverse.'
+      },
+      { id: 'q14_3', text: 'Accountability — who holds final responsibility for AI-generated code and decisions?', type: 'radio',
+        options: ['The developer / PO who approved it — same accountability as if they wrote it',
+                  'Shared / team-level — no single named owner',
+                  'Unclear / not defined'],
+        rationale: 'AI-DLC holds that developers retain ultimate responsibility for validation, decision-making, and oversight. If accountability is fuzzy, approvals decay into rubber-stamps and the "loss function" stops working.',
+        tradeoffs: [
+          { label: 'Approver owns it', pros: 'Keeps validation meaningful; clear escalation.', cons: 'Approvers must genuinely understand AI output, not skim it.' },
+          { label: 'Shared', pros: 'No single bottleneck.', cons: 'Diffuse responsibility; encourages rubber-stamping.' },
+          { label: 'Unclear', pros: '—', cons: 'Nobody owns failures; the default failure mode.' }
+        ]
+      },
+      { id: 'q14_4', text: 'Work decomposition model — how are high-level intents broken into deliverable work?', type: 'radio',
+        options: ['AI proposes Intent → Units (independent functional blocks) → tasks; humans refine',
+                  'Humans decompose manually into epics / stories; AI helps draft',
+                  'Ad-hoc — no consistent decomposition model'],
+        rationale: 'AI-DLC structures work as Intent → Unit → Bolt: AI proposes a breakdown into loosely-coupled, independently-deployable Units (analogous to DDD subdomains or Scrum epics) and humans validate. A consistent model is what lets AI carry accurate context from one step to the next.',
+        tradeoffs: [
+          { label: 'AI-proposed Units', pros: 'Fast; AI applies cohesion/coupling heuristics; parallelizable.', cons: 'Humans must catch over- and under-engineered splits.' },
+          { label: 'Human-decomposed', pros: 'Full control; familiar.', cons: 'Forgoes AI\'s decomposition speed; the slow part stays slow.' },
+          { label: 'Ad-hoc', pros: 'No process overhead.', cons: 'Inconsistent context; AI re-derives structure each time.' }
+        ]
+      },
+      { id: 'q14_5', text: 'Iteration cadence — what is your build→validate cycle length with AI?', type: 'radio',
+        options: ['Hours — multiple validated increments per day',
+                  'Days — a few validated increments per week',
+                  'Weeks — traditional sprint cadence',
+                  'No fixed cadence'],
+        rationale: 'AI-DLC rebrands Sprints as "Bolts" to signal that AI-driven cycles are continuous and measured in hours or days, not weeks. If your cadence is still multi-week, AI is probably being retrofitted into a pre-AI process rather than driving it.',
+        tradeoffs: [
+          { label: 'Hours', pros: 'Tight feedback; tiny blast radius per change.', cons: 'Demands real-time validation and strong automation.' },
+          { label: 'Days', pros: 'Fast but humane; realistic for most teams.', cons: 'Still requires disciplined gates to stay safe.' },
+          { label: 'Weeks', pros: 'Familiar rituals (standups, retros) still fit.', cons: 'Cadence, not AI, becomes the bottleneck.' },
+          { label: 'No cadence', pros: 'Flexible.', cons: 'No rhythm to validation; work batches up.' }
+        ]
+      },
+      { id: 'q14_6', text: 'Design technique in the core — which engineering design method does AI apply during planning/design by default?', type: 'radio',
+        options: ['Domain-Driven Design (DDD) — bounded contexts, aggregates, domain events',
+                  'Test-Driven Development (TDD)',
+                  'Behaviour-Driven Development (BDD)',
+                  'None specified — left to each engineer'],
+        rationale: 'AI-DLC argues that leaving design technique out of scope (as Scrum/Kanban do) created the quality "whitespace" behind enormous software-quality costs, so it bakes a chosen technique (DDD/BDD/TDD flavours) into the core for AI to apply consistently. Picking one gives AI a stable modelling target.',
+        tradeoffs: [
+          { label: 'DDD', pros: 'Right-sized bounded contexts → parallel, independently-deployable work.', cons: 'Learning curve; overkill for simple CRUD.' },
+          { label: 'TDD', pros: 'Tests drive design; high confidence.', cons: 'Slower upfront; weak on system-level structure.' },
+          { label: 'BDD', pros: 'Behaviour/acceptance shared with stakeholders.', cons: 'Scenario maintenance overhead.' },
+          { label: 'None', pros: 'No imposed method.', cons: 'AI output structure varies per engineer; the whitespace AI-DLC warns about.' }
+        ]
+      },
+      { id: 'q14_7', text: 'Collaboration ritual — how does the team review and refine AI-proposed requirements and designs?', type: 'radio',
+        options: ['Mob session — whole team (PO, devs, QA) on a shared screen refining AI output together',
+                  'Async review — AI output shared in a channel, commented individually',
+                  'Solo — one owner validates AI output alone',
+                  'No defined ritual'],
+        rationale: 'AI-DLC replaces long sequential handoffs with mob rituals — "Mob Elaboration" in Inception and "Mob Construction" in build — where the team aligns with each other and with the AI in real time, condensing weeks of sequential work into hours.',
+        tradeoffs: [
+          { label: 'Mob', pros: 'Deep, immediate alignment; trade-offs debated where they\'re visible.', cons: 'Expensive to get everyone in one room/call at once.' },
+          { label: 'Async', pros: 'Respects focus time; written trail.', cons: 'Slower convergence; misalignment surfaces late.' },
+          { label: 'Solo', pros: 'Cheapest; no scheduling.', cons: 'One person\'s blind spots become the team\'s; weak validation.' },
+          { label: 'None', pros: '—', cons: 'AI output adopted unreviewed; drift between people.' }
+        ]
+      },
+      { id: 'q14_8', text: 'Artefact memory & traceability — are AI-generated artefacts (intents, stories, models, ADRs, test plans) persisted and linked?', type: 'radio',
+        options: ['Yes — persisted in the repo and linked for backward/forward traceability',
+                  'Persisted but not linked (no traceability between layers)',
+                  'Ephemeral — live only in chat history, not retained'],
+        rationale: 'AI-DLC treats persisted, linked artefacts as the AI\'s "context memory" — connecting domain-model elements back to the user stories that motivated them so AI retrieves the right context at each step. Ephemeral chat-only artefacts force AI to re-derive context (and re-introduce drift) every session.',
+        tradeoffs: [
+          { label: 'Persisted + linked', pros: 'AI gets accurate context; humans get traceability and audit.', cons: 'Discipline to keep links current as work changes.' },
+          { label: 'Persisted only', pros: 'At least a record exists.', cons: 'No way to follow a decision across layers; partial context.' },
+          { label: 'Ephemeral', pros: 'Zero upkeep.', cons: 'Context lost between sessions; drift and re-work compound.' }
+        ]
+      },
+      { id: 'q14_9', text: 'Risk governance for AI output — how do AI-generated plans and code get checked against organizational risk / compliance?', type: 'textarea',
+        placeholder: 'Risk Register entries that AI plans must reference\nMandatory static + dynamic security scans on AI-generated code\nLicense / dependency policy check\nData-privacy review (e.g. GDPR) for data-handling Units\nNamed owner who signs off risk before deploy\n…',
+        rationale: 'AI-DLC retains the Risk Register as a real-time check that AI-generated plans and code comply with organizational risk frameworks. Without it, AI velocity simply outruns compliance.',
+        note: 'AI-DLC also has AI auto-generate static/dynamic security and load tests, with humans validating the scenarios before execution — list which of those actually gate a release.'
+      },
+      { id: 'q14_10', text: 'Approved AI tooling — which agents/assistants are sanctioned, and is their use standardized?', type: 'textarea',
+        placeholder: 'Approved agents / IDEs: …\nWhere AI may run: local dev / CI / prod ops (which?)\nData & secrets AI tooling may NOT see: …\nStandard plan→approve→execute workflow: documented in …\nOwner of the AI-tooling standard: …',
+        rationale: 'AI-DLC adoption works best when the workflow is embedded in standard developer tooling rather than left to each engineer. Listing sanctioned tools and their boundaries prevents shadow-AI usage with unreviewed access to your code and secrets.',
+        note: 'The AI-DLC reference prompts follow a plan→approve→execute loop (AI writes a checkboxed plan, a human approves, then AI executes step by step). Worth standardizing so every engineer drives AI the same way.'
       }
     ]
   }

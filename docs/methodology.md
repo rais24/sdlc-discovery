@@ -1,6 +1,6 @@
 # Methodology
 
-The 99 questions in this form weren't picked arbitrarily. They came out of a real production incident and the post-mortem that followed. This document explains the design rationale: why these sections, why these questions, and what failure mode each one targets.
+The 113 questions in this form weren't picked arbitrarily. They came out of a real production incident and the post-mortem that followed, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC). This document explains the design rationale: why these sections, why these questions, and what failure mode each one targets.
 
 ## The originating incident
 
@@ -24,7 +24,7 @@ The release eventually landed, but a clear pattern emerged: **the team's SDLC pr
 
 **It isn't:** a maturity model, a benchmark, or a graded assessment. Filling it in does not produce a score. There are no "correct" answers — only answers that match your team's actual operating context.
 
-## How the 13 sections map to failure modes
+## How the 14 sections map to failure modes
 
 Each section is named after a part of the SDLC, but each one is really targeting a specific class of failure mode that the form's authors have seen repeatedly.
 
@@ -43,6 +43,7 @@ Each section is named after a part of the SDLC, but each one is really targeting
 | 11 | Exception & escalation flow | The break-glass path becomes the normal path |
 | 12 | Metrics & continuous improvement | Drift uncaptured; "things feel slower" not "deploy frequency dropped 30%" |
 | 13 | Living-doc rules | The SDLC doc itself goes stale, sometimes within months |
+| 14 | AI-Driven Development Lifecycle (AI-DLC) | AI ships code/tests nobody reviewed; no approval gates; velocity metrics that no longer mean anything; shadow-AI with unbounded access |
 
 ## Why a questionnaire instead of a template
 
@@ -107,6 +108,7 @@ Most are distilled from post-incident reviews — situations where the absence o
 - **Section 2 (environments)** draws from access-audit exercises common during compliance reviews
 - **Section 8 (release cadence)** is based on DORA research about deploy frequency / lead time
 - **Section 10 (observability)** is influenced by SRE / on-call literature
+- **Section 14 (AI-DLC)** and the AI-aware questions woven into §5, §7, §10, §12 are framed on AWS's *AI-Driven Development Lifecycle (AI-DLC)* method definition — its principles of reversing the human/AI conversation, human validation as a "loss function", Intent→Unit→Bolt decomposition, design technique in the core, and AI risk governance
 
 If you find a question that doesn't match your operating context, the answer is usually to write your context into the answer field, not to delete the question.
 
