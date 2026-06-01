@@ -1,20 +1,20 @@
 # SDLC Discovery
 
-A **single-file, self-contained, interactive questionnaire** that helps engineering teams produce a real, opinionated Software Development Life Cycle document. 113 questions across 14 sections covering branching, code review, database migrations, CI/CD, release cadence, incident response, AI-driven development practices, and more — each with rationale and pros/cons for every option.
+A **single-file, self-contained, interactive questionnaire** that helps engineering teams produce a real, opinionated Software Development Life Cycle document. 117 questions across 14 sections covering branching, code review, database migrations, CI/CD, release cadence, incident response, AI-driven development practices, and more — each with rationale and pros/cons for every option.
 
 Built for small-to-medium engineering teams that have grown ad-hoc and need to formalize their development, deployment, and release practices without a 6-week consulting engagement.
 
-![Self-contained · No build · MIT](https://img.shields.io/badge/self--contained-no_build-37bd7e?style=flat) ![113 questions](https://img.shields.io/badge/113-questions-37bd7e?style=flat) ![14 sections](https://img.shields.io/badge/14-sections-37bd7e?style=flat)
+![Self-contained · No build · MIT](https://img.shields.io/badge/self--contained-no_build-37bd7e?style=flat) ![117 questions](https://img.shields.io/badge/117-questions-37bd7e?style=flat) ![14 sections](https://img.shields.io/badge/14-sections-37bd7e?style=flat)
 
 ## What it does
 
 - **One HTML file.** No server, no build step, no dependencies. Open `index.html` in any browser.
-- **113 questions, 14 sections.** Covers the full SDLC — mission, environments, branching, local dev, code review, migrations, CI/CD, release cadence, rollback, observability, exceptions, metrics, doc maintenance, and AI-driven development.
+- **117 questions, 14 sections.** Covers the full SDLC — mission, environments, branching, local dev, code review, migrations, CI/CD, release cadence, rollback, observability, exceptions, metrics, doc maintenance, and AI-driven development.
 - **Every question has rationale + trade-offs.** No question is just "pick an option." You get *why this matters* and a pros/cons table for each candidate answer.
 - **Auto-save to localStorage.** Every keystroke is preserved. Nothing leaves your browser.
 - **Export to Markdown.** Click one button to produce a filled-in SDLC document ready to commit to your repo.
 - **Export / import JSON.** For backup, sharing, or moving between machines.
-- **Progress tracking.** Sidebar shows X/113 answered, per-section counts, completed sections highlighted.
+- **Progress tracking.** Sidebar shows X/117 answered, per-section counts, completed sections highlighted.
 - **MIT licensed.** Use, modify, redistribute freely.
 
 ## Quick start
@@ -64,7 +64,7 @@ Drop `index.html` into your `/docs` folder, `/sdlc/`, or wherever. It's truly se
 | 11 | Exception & escalation flow | Emergency protocols, break-glass writes |
 | 12 | Metrics & continuous improvement | DORA + repo-specific tracking |
 | 13 | Living-doc rules | Update cadence, decision log, onboarding |
-| 14 | AI-Driven Development Lifecycle (AI-DLC) | AI posture, human approval gates, decomposition, Bolt cadence, design-in-core, mob rituals, artefact memory, AI risk governance |
+| 14 | AI-Driven Development Lifecycle (AI-DLC) | AI posture, human approval gates, per-task operating mode (HITL/OHOTL/AHOTL), completion criteria & backpressure, decomposition, Bolt cadence, design-in-core, mob rituals, artefact memory, context economy, AI risk governance |
 
 Each section ends with a clear mapping to the corresponding section of the target SDLC document.
 
@@ -100,7 +100,7 @@ See [docs/customizing.md](./docs/customizing.md) for a step-by-step walkthrough 
 
 ## Methodology
 
-The 113 questions weren't picked arbitrarily — they came from real engineering incidents and post-mortems, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC). Each section addresses a specific failure mode commonly seen in teams that have outgrown ad-hoc practices.
+The 117 questions weren't picked arbitrarily — they came from real engineering incidents and post-mortems, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC), the autonomous-agent practices of AI-DLC 2026, and Anthropic's harness-design research. Each section addresses a specific failure mode commonly seen in teams that have outgrown ad-hoc practices.
 
 See [docs/methodology.md](./docs/methodology.md) for the design rationale, the failure modes each section targets, and references to where the trade-off framings came from.
 
