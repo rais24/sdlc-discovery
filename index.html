@@ -1095,6 +1095,15 @@ const SECTIONS = [
           { label: 'Velocity as-is', pros: 'Zero change; comparable history.', cons: 'Increasingly meaningless as AI flattens task sizing.' },
           { label: 'None', pros: 'No overhead.', cons: 'No feedback loop on whether AI speed translates to value.' }
         ]
+      },
+      { id: 'q12_6', text: 'Autonomous-agent delivery metrics — which do you track, beyond DORA, for AI-run work?', type: 'checkbox',
+        options: ['Bolt success rate — % of autonomous tasks finishing without human rescue',
+                  'Churn rate — iterations per task (high = weak completion criteria)',
+                  'Criteria escape rate — defects found after deploy despite passing gates',
+                  'Cycle time — intent → production',
+                  'None — DORA + retros are enough'],
+        rationale: 'AI-DLC 2026 proposes outcome metrics tuned to autonomous execution. Bolt success rate and churn rate tell you whether your Completion Criteria are actually good (lots of churn = vague criteria); criteria escape rate tells you whether your gates catch defects or just feel reassuring. These complement DORA rather than replace it.',
+        note: 'High churn or escape rate almost always traces back to weak or incomplete Completion Criteria — see §14. Track these only if you actually run autonomous tasks (§14).'
       }
     ]
   },
@@ -1151,7 +1160,7 @@ const SECTIONS = [
     ]
   },
   { id: 's14', title: '14. AI-Driven Development Lifecycle (AI-DLC)',
-    purpose: 'Where AI sits in your build process. As AI moves from autocomplete to orchestrating planning, decomposition, design, and testing, the lifecycle needs explicit rules for what AI proposes, where a human must approve, and how AI-generated artefacts are governed. Framed on AWS\'s AI-Driven Development Lifecycle (AI-DLC). Skip this section if AI is not part of your workflow.',
+    purpose: 'Where AI sits in your build process. As AI moves from autocomplete to orchestrating planning, decomposition, design, and testing — and increasingly running tasks autonomously — the lifecycle needs explicit rules for what AI proposes, where a human must approve, how much autonomy each task gets, and how AI-generated artefacts are governed. Framed on AWS\'s AI-Driven Development Lifecycle (AI-DLC) and the autonomous-agent practices of AI-DLC 2026 (which in turn build on Anthropic\'s harness-design research). Skip this section if AI is not part of your workflow.',
     questions: [
       { id: 'q14_1', text: 'AI posture — where on the spectrum is the team today?', type: 'radio',
         options: ['AI-Assisted — humans do the work; AI augments fine-grained tasks (autocomplete, snippets)',
@@ -1257,6 +1266,44 @@ const SECTIONS = [
         placeholder: 'Approved agents / IDEs: …\nWhere AI may run: local dev / CI / prod ops (which?)\nData & secrets AI tooling may NOT see: …\nStandard plan→approve→execute workflow: documented in …\nOwner of the AI-tooling standard: …',
         rationale: 'AI-DLC adoption works best when the workflow is embedded in standard developer tooling rather than left to each engineer. Listing sanctioned tools and their boundaries prevents shadow-AI usage with unreviewed access to your code and secrets.',
         note: 'The AI-DLC reference prompts follow a plan→approve→execute loop (AI writes a checkboxed plan, a human approves, then AI executes step by step). Worth standardizing so every engineer drives AI the same way.'
+      },
+      { id: 'q14_11', text: 'Per-task operating mode — how do you decide how much human involvement a given task/Bolt gets?', type: 'radio',
+        options: ['Per task: Supervised (HITL), Observed (OHOTL), or Autonomous (AHOTL) by risk & clarity',
+                  'One mode for everything — a human approves each step regardless',
+                  'One mode for everything — autonomous unless someone intervenes',
+                  'No deliberate choice — depends who is driving'],
+        rationale: 'AI-DLC 2026 splits human involvement into three modes per task — Supervised (human approves each step; novel/high-risk work), Observed (human watches in real time and can interrupt; creative/subjective work), and Autonomous (AI iterates within boundaries; well-defined, verifiable work). Default to more supervision when uncertain: it is easier to loosen control than to recover from an autonomous mistake.',
+        note: 'Rule of thumb — new algorithm or schema migration → Supervised; UI/UX → Observed; CRUD endpoints, docs, mechanical refactors → Autonomous. Modes can change mid-task as understanding develops.',
+        tradeoffs: [
+          { label: 'Per-task mode', pros: 'Right-sizes oversight; reserves human attention for high-judgment work.', cons: 'Needs a rubric and the discipline to pick correctly.' },
+          { label: 'Always supervised', pros: 'Safest; nothing ships unwatched.', cons: 'Spends human attention on mechanical work; throttles throughput.' },
+          { label: 'Always autonomous', pros: 'Maximum velocity.', cons: 'Autonomous mistakes on novel/high-risk work are costly and hard to unwind.' },
+          { label: 'Ad-hoc', pros: '—', cons: 'Oversight tracks personality, not risk; inconsistent.' }
+        ]
+      },
+      { id: 'q14_12', text: 'Completion Criteria — before AI runs autonomously on a task, are there programmatically verifiable "done" conditions that gate it?', type: 'radio',
+        options: ['Yes — every autonomous task has machine-checkable criteria (tests, coverage, perf/security thresholds) that block "done" until met',
+                  'Sometimes — criteria defined for risky tasks only',
+                  'No — "done" is judged by a human reading the output',
+                  'No autonomous tasks today'],
+        rationale: 'AI-DLC 2026 — echoing Anthropic\'s harness research on "sprint contracts" and generator/evaluator separation — makes programmatic Completion Criteria the thing that unlocks safe autonomy: the agent loops against quality gates ("backpressure") and cannot declare done until they pass. Without machine-checkable criteria, an autonomous agent will confidently report success on mediocre work, because models are poor judges of their own output.',
+        note: 'Good criteria are specific, measurable, implementation-independent, and complete — e.g. test pass-rate, coverage threshold, p99 latency, clean security scan. They double as your audit trail ("the workflow IS the audit trail").',
+        tradeoffs: [
+          { label: 'Always', pros: 'Safe autonomy; agent self-corrects against real gates; audit trail emerges for free.', cons: 'Upfront effort to define verifiable criteria per task.' },
+          { label: 'Risky-only', pros: 'Pragmatic; effort where it matters most.', cons: '"Simple" autonomous tasks run ungated — exactly where escapes hide.' },
+          { label: 'Human-judged', pros: 'Flexible; no criteria to write.', cons: 'Self-evaluation bias; no backpressure; autonomy is unsafe.' }
+        ]
+      },
+      { id: 'q14_13', text: 'Context & orchestration economy — how do you manage what the AI sees, and how many agents you chain?', type: 'radio',
+        options: ['Role-scoped, lean context + few focused agents; watch the context budget',
+                  'Large shared context and/or many specialized agents chained together',
+                  'Whatever fits in the window — no explicit policy'],
+        rationale: 'Both AI-DLC 2026 and Anthropic\'s harness research warn that model quality degrades past ~40–60% context utilization (the "Dumb Zone", where information is "lost in the middle"), and that elaborate many-agent scaffolding (the "19-agent trap") loses context at every handoff. Selective, high-quality, role-scoped context with simple loops and good backpressure beats context-stuffing and complex orchestration.',
+        tradeoffs: [
+          { label: 'Lean + focused', pros: 'Higher output quality; cheaper; easier to debug.', cons: 'Requires curating context and clean handoff artifacts.' },
+          { label: 'Big context / many agents', pros: 'Feels thorough; everything "available".', cons: 'Dumb-zone degradation; handoff context loss; harder to debug.' },
+          { label: 'No policy', pros: '—', cons: 'Quality silently degrades as the window fills.' }
+        ]
       }
     ]
   }

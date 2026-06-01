@@ -1,6 +1,6 @@
 # Methodology
 
-The 113 questions in this form weren't picked arbitrarily. They came out of a real production incident and the post-mortem that followed, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC). This document explains the design rationale: why these sections, why these questions, and what failure mode each one targets.
+The 117 questions in this form weren't picked arbitrarily. They came out of a real production incident and the post-mortem that followed, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC), the autonomous-agent practices of AI-DLC 2026, and Anthropic's harness-design research. This document explains the design rationale: why these sections, why these questions, and what failure mode each one targets.
 
 ## The originating incident
 
@@ -43,7 +43,7 @@ Each section is named after a part of the SDLC, but each one is really targeting
 | 11 | Exception & escalation flow | The break-glass path becomes the normal path |
 | 12 | Metrics & continuous improvement | Drift uncaptured; "things feel slower" not "deploy frequency dropped 30%" |
 | 13 | Living-doc rules | The SDLC doc itself goes stale, sometimes within months |
-| 14 | AI-Driven Development Lifecycle (AI-DLC) | AI ships code/tests nobody reviewed; no approval gates; velocity metrics that no longer mean anything; shadow-AI with unbounded access |
+| 14 | AI-Driven Development Lifecycle (AI-DLC) | AI ships code/tests nobody reviewed; no approval gates or completion criteria, so autonomous agents self-approve mediocre work; wrong autonomy level for the risk; context-window degradation; velocity metrics that no longer mean anything; shadow-AI with unbounded access |
 
 ## Why a questionnaire instead of a template
 
@@ -108,7 +108,7 @@ Most are distilled from post-incident reviews — situations where the absence o
 - **Section 2 (environments)** draws from access-audit exercises common during compliance reviews
 - **Section 8 (release cadence)** is based on DORA research about deploy frequency / lead time
 - **Section 10 (observability)** is influenced by SRE / on-call literature
-- **Section 14 (AI-DLC)** and the AI-aware questions woven into §5, §7, §10, §12 are framed on AWS's *AI-Driven Development Lifecycle (AI-DLC)* method definition — its principles of reversing the human/AI conversation, human validation as a "loss function", Intent→Unit→Bolt decomposition, design technique in the core, and AI risk governance
+- **Section 14 (AI-DLC)** and the AI-aware questions woven into §5, §7, §10, §12 are framed on AWS's *AI-Driven Development Lifecycle (AI-DLC)* method definition — reversing the human/AI conversation, human validation as a "loss function", Intent→Unit→Bolt decomposition, design technique in the core, and AI risk governance — extended with the autonomous-agent practices of **AI-DLC 2026** (per-task operating modes HITL/OHOTL/AHOTL, programmatic Completion Criteria & backpressure, context economy / the "Dumb Zone" and "19-agent trap", and agent-era delivery metrics), which in turn build on **Anthropic's harness-design research** (generator/evaluator separation, sprint contracts, context resets over compaction)
 
 If you find a question that doesn't match your operating context, the answer is usually to write your context into the answer field, not to delete the question.
 
