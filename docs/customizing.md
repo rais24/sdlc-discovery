@@ -4,7 +4,7 @@ The form ships with **generic, organisation-agnostic** questions. To tailor it t
 
 ## Where the questions live
 
-All 117 questions are defined in the `SECTIONS` array inside the `<script>` tag, starting around line 200. Each section looks like:
+All questions are defined in the `SECTIONS` array inside the `<script>` tag, starting around line 200. The form ships with a curated ~27-question set, but the array is the single source of truth — add or remove entries freely. Each section looks like:
 
 ```javascript
 { id: 's1', title: '1. Mission & non-goals',

@@ -1,6 +1,6 @@
 # Methodology
 
-The 117 questions in this form weren't picked arbitrarily. They came out of a real production incident and the post-mortem that followed, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC), the autonomous-agent practices of AI-DLC 2026, and Anthropic's harness-design research. This document explains the design rationale: why these sections, why these questions, and what failure mode each one targets.
+The questions in this form weren't picked arbitrarily. They came out of a real production incident and the post-mortem that followed, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC), the autonomous-agent practices of AI-DLC 2026, and Anthropic's harness-design research. The form ships a deliberately tight set of ~27 high-impact questions — the ones that settle a real dispute or prevent a specific failure mode; lower-leverage questions were cut. This document explains the design rationale: why these sections, why these questions, and what failure mode each one targets.
 
 ## The originating incident
 
