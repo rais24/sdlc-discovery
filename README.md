@@ -1,20 +1,21 @@
 # SDLC Discovery
 
-A **single-file, self-contained, interactive questionnaire** that helps engineering teams produce a real, opinionated Software Development Life Cycle document. 117 questions across 14 sections covering branching, code review, database migrations, CI/CD, release cadence, incident response, AI-driven development practices, and more — each with rationale and pros/cons for every option.
+A **single-file, self-contained, interactive questionnaire** that helps engineering teams produce a real, opinionated Software Development Life Cycle document. A focused set of **27 high-impact questions** across 14 sections covering branching, code review, database migrations, CI/CD, release cadence, incident response, AI-driven development practices, and more — each with rationale and pros/cons for every option. No nonsense: every question settles a real dispute or prevents a real incident.
 
 Built for small-to-medium engineering teams that have grown ad-hoc and need to formalize their development, deployment, and release practices without a 6-week consulting engagement.
 
-![Self-contained · No build · MIT](https://img.shields.io/badge/self--contained-no_build-37bd7e?style=flat) ![117 questions](https://img.shields.io/badge/117-questions-37bd7e?style=flat) ![14 sections](https://img.shields.io/badge/14-sections-37bd7e?style=flat)
+![Self-contained · No build · MIT](https://img.shields.io/badge/self--contained-no_build-37bd7e?style=flat) ![27 questions](https://img.shields.io/badge/27-high--impact_questions-37bd7e?style=flat) ![14 sections](https://img.shields.io/badge/14-sections-37bd7e?style=flat) ![Exports a Claude skill](https://img.shields.io/badge/exports-Claude_skill-7c5cff?style=flat)
 
 ## What it does
 
 - **One HTML file.** No server, no build step, no dependencies. Open `index.html` in any browser.
-- **117 questions, 14 sections.** Covers the full SDLC — mission, environments, branching, local dev, code review, migrations, CI/CD, release cadence, rollback, observability, exceptions, metrics, doc maintenance, and AI-driven development.
+- **27 high-impact questions, 14 sections.** Covers the full SDLC — mission, environments, branching, local dev, code review, migrations, CI/CD, release cadence, rollback, observability, exceptions, metrics, doc maintenance, and AI-driven development — without the filler.
 - **Every question has rationale + trade-offs.** No question is just "pick an option." You get *why this matters* and a pros/cons table for each candidate answer.
 - **Auto-save to localStorage.** Every keystroke is preserved. Nothing leaves your browser.
-- **Export to Markdown.** Click one button to produce a filled-in SDLC document ready to commit to your repo.
+- **Export a Claude skill.** Click one button to produce a `SKILL.md` that encodes your decisions, so Claude does the heavy lifting of *applying and enforcing* your SDLC (before merges, migrations, releases, and AI-agent runs) — not a CI pipeline.
+- **Export to Markdown.** Produce a filled-in SDLC document ready to commit to your repo.
 - **Export / import JSON.** For backup, sharing, or moving between machines.
-- **Progress tracking.** Sidebar shows X/117 answered, per-section counts, completed sections highlighted.
+- **Progress tracking.** Sidebar shows X/27 answered, per-section counts, completed sections highlighted.
 - **MIT licensed.** Use, modify, redistribute freely.
 
 ## Quick start
@@ -38,6 +39,16 @@ After enabling Pages on your fork: `https://YOUR_USERNAME.github.io/sdlc-discove
 ### Option 3: embed in your own docs site
 
 Drop `index.html` into your `/docs` folder, `/sdlc/`, or wherever. It's truly self-contained — no external assets.
+
+### Option 4: export a Claude skill and let Claude do the heavy lifting
+
+This is the headline output. The point of the tool isn't to produce a document that sits in a repo — it's to put your SDLC decisions somewhere Claude will actually *apply* them. Click **🤖 Export Claude Skill** and you get a [`SKILL.md`](./examples/example-team-sdlc-skill/SKILL.md) that encodes every decision you made, plus instructions for when and how Claude enforces them.
+
+Drop it in your repo at `.claude/skills/team-sdlc/SKILL.md`. From then on, Claude consults it before opening or merging a PR, before writing or applying a migration, before a release, during an incident, and when running AI agents on the repo — and refuses (with the specific rule) when an action would violate your policy. The enforcement happens **inside Claude**, with effectively zero CI footprint.
+
+Prefer to fill the questionnaire *with* Claude instead of by hand? The repo also ships a **Claude Code skill** at [`.claude/skills/sdlc-discovery/`](./.claude/skills/sdlc-discovery/SKILL.md) that reads your repository, auto-answers the factual questions with cited `file:line` evidence, interviews you only for the genuine opinion calls, and writes the doc + the `team-sdlc` skill. Just ask Claude to *"run the SDLC discovery"* in your repo.
+
+> The only GitHub Actions in this repo is the optional Pages deploy (`.github/workflows/pages.yml`). Everything else is deliberately a Claude skill, not a pipeline.
 
 ## Who is this for?
 
@@ -100,7 +111,7 @@ See [docs/customizing.md](./docs/customizing.md) for a step-by-step walkthrough 
 
 ## Methodology
 
-The 117 questions weren't picked arbitrarily — they came from real engineering incidents and post-mortems, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC), the autonomous-agent practices of AI-DLC 2026, and Anthropic's harness-design research. Each section addresses a specific failure mode commonly seen in teams that have outgrown ad-hoc practices.
+The 27 questions weren't picked arbitrarily — they're the highest-impact subset distilled from real engineering incidents and post-mortems, plus best practices drawn from AWS's AI-Driven Development Lifecycle (AI-DLC), the autonomous-agent practices of AI-DLC 2026, and Anthropic's harness-design research. Each one settles a real dispute or prevents a specific failure mode commonly seen in teams that have outgrown ad-hoc practices; the lower-leverage questions were deliberately cut.
 
 See [docs/methodology.md](./docs/methodology.md) for the design rationale, the failure modes each section targets, and references to where the trade-off framings came from.
 

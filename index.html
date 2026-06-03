@@ -160,7 +160,8 @@
       <p class="progress-text"><span id="answeredCount">0</span> of <span id="totalCount">0</span> questions answered (<span id="progressPct">0</span>%)</p>
     </div>
     <div class="actions">
-      <button id="exportMd" class="primary">📄 Export Markdown</button>
+      <button id="exportSkill" class="primary">🤖 Export Claude Skill</button>
+      <button id="exportMd">📄 Export Markdown</button>
       <button id="exportJson">⬇ Export JSON</button>
       <button id="importJson">⬆ Import JSON</button>
       <input id="importFile" type="file" accept=".json" hidden>
@@ -199,23 +200,6 @@ const SECTIONS = [
   { id: 's1', title: '1. Mission & non-goals',
     purpose: 'Defines what this document does and does not decide. Without this, every later question becomes "well, depends what we are trying to achieve."',
     questions: [
-      { id: 'q1_1', text: 'What classes of decision does this doc settle?', type: 'textarea',
-        placeholder: 'Branching policy\nMigration governance\nRelease cadence\nOn-call rota\nIncident response\n…',
-        rationale: 'Without a clear scope statement, the doc creeps. Anyone with a complaint about "the process" expects this doc to cover it. Naming the in-scope topics up front prevents jurisdiction arguments.',
-        tradeoffs: [
-          { label: 'Narrow (3–5 topics)', pros: 'Easy to maintain; high adherence; clear edges.', cons: 'People hit topics outside scope and have nowhere to look.' },
-          { label: 'Broad (all dev practice)', pros: 'Single source of truth; comprehensive.', cons: 'Quickly stale; hard to maintain; low confidence in any single section.' },
-          { label: 'Topical (only what is actually written)', pros: 'Pragmatic; matches reality.', cons: 'Implicit scope; new arrivals can\'t tell what is binding.' }
-        ]
-      },
-      { id: 'q1_2', text: 'What is explicitly out of scope for this document?', type: 'textarea',
-        placeholder: 'Product roadmap\nSecurity policy\nHiring\nInfra cost (handled by CFO doc)\n…',
-        rationale: 'Equally important as in-scope: tells readers where to look when their question is not here. Reduces noise from "should this be in the SDLC?" debates.',
-        tradeoffs: [
-          { label: 'Explicit list', pros: 'Crystal-clear; new joiners know exactly where to look.', cons: 'Must maintain pointers to the other docs that DO cover those topics.' },
-          { label: 'Implicit (silent)', pros: 'Less to maintain.', cons: 'Scope creep; confusion; everything becomes the SDLC owner\'s problem.' }
-        ]
-      },
       { id: 'q1_3', text: 'Doc owner of record (one named person)', type: 'text',
         placeholder: 'e.g. CTO / VP Engineering / Engineering Lead',
         rationale: 'Documents without an owner die. One named owner has decision authority on disputes about doc content. Not a committee, not a role — one person.',
@@ -223,25 +207,6 @@ const SECTIONS = [
           { label: 'Single named owner', pros: 'Fast decisions; clear escalation; accountability.', cons: 'Bus factor of 1; owner can become bottleneck.' },
           { label: 'Rotating owner (quarterly)', pros: 'Shared knowledge; no single point of failure.', cons: 'Decision continuity suffers; doc tone drifts.' },
           { label: 'Committee', pros: 'Buy-in across team.', cons: 'Slow; consensus-driven docs become bland and unactionable.' }
-        ]
-      },
-      { id: 'q1_4', text: 'How often does the doc owner revisit this doc?', type: 'radio',
-        options: ['After every prod incident', 'Monthly', 'Quarterly', 'Yearly', 'Ad-hoc when problems surface'],
-        rationale: 'Living docs need a forced review cadence or they ossify. Pick something realistic — quarterly is the sweet spot for a stable team; incident-driven is the most honest for a fast-moving codebase.',
-        tradeoffs: [
-          { label: 'After every incident', pros: 'Doc stays in tight sync with reality.', cons: 'Reactive; high overhead if incident rate is high.' },
-          { label: 'Quarterly', pros: 'Predictable; gives drift time to surface.', cons: 'Up to 3 months of accumulated stale guidance between reviews.' },
-          { label: 'Yearly', pros: 'Low maintenance.', cons: 'Doc almost certainly stale before review.' }
-        ]
-      },
-      { id: 'q1_5', text: 'Rule for a developer who disagrees with the doc', type: 'radio',
-        options: ['Open an RFC PR amending the doc', 'Slack the owner', 'Override and document in commit message', 'Pre-approval required before deviating'],
-        rationale: 'How does the team change the SDLC when reality outgrows it? Without a written escape hatch, smart people just route around the doc and the doc becomes fiction.',
-        tradeoffs: [
-          { label: 'RFC PR', pros: 'Written record; reviewable; doc stays accurate.', cons: 'Highest friction; small fixes feel heavy.' },
-          { label: 'Slack the owner', pros: 'Fast; conversational.', cons: 'No written audit trail; decision evaporates.' },
-          { label: 'Override + commit message', pros: 'Doc doesn\'t block work.', cons: 'Doc decays; norms diverge per-engineer.' },
-          { label: 'Pre-approval', pros: 'Maximum control.', cons: 'Slows everything; owner becomes a bottleneck.' }
         ]
       },
       { id: 'q1_6', text: 'Operating philosophy in one sentence', type: 'textarea',
@@ -256,68 +221,12 @@ const SECTIONS = [
     ]
   },
   { id: 's2', title: '2. Environments & access',
-    purpose: 'The matrix of who can do what, where. Today the system has dev / staging / prod across Supabase + Railway, and the access boundaries are partly implicit. Make them explicit.',
+    purpose: 'The matrix of who can do what, where. Make the access boundaries explicit so wrong-env writes and off-the-books prod changes have no cover.',
     questions: [
       { id: 'q2_1', text: 'Canonical environment table — list every data store, compute service, and frontend URL per environment', type: 'textarea',
         placeholder: 'Production:  DB [your prod identifier] · Compute [your prod compute] · app.example.com\nStaging:     DB [your staging identifier] · Compute [your staging compute] · staging.example.com\nDev:         DB [your dev identifier] · Compute [your dev compute] · localhost:XXXX',
         rationale: 'A single source of truth for env identifiers prevents the "which ref is which?" mistakes that lead to wrong-env writes. The table belongs at the top of the doc.',
         note: 'Good answers include: database identifier, compute / hosting environment ID, frontend URL, role of the env (production / pre-prod test / sandbox).'
-      },
-      { id: 'q2_2', text: 'For each env, who can write to the DB directly (SQL editor, admin API, agent tooling)?', type: 'textarea',
-        placeholder: 'Production:  [Senior engineer] (break-glass only)\nStaging:     [Senior eng 1], [Senior eng 2] — for drift recovery only\nDev:         Anyone in the engineering org',
-        rationale: 'Direct prod writes that bypass the normal migration / PR flow are the single most common source of schema/code drift. Naming who has the keys to prod and under what conditions is the foundation of every other migration-governance rule.',
-        tradeoffs: [
-          { label: 'Single break-glass admin', pros: 'Audit trail trivial; one accountable person.', cons: 'Bottleneck; vacation/illness blocks emergencies.' },
-          { label: 'Senior eng group (2–3 people)', pros: 'Resilient; redundancy.', cons: 'Multiple actors muddies attribution; needs strong logging discipline.' },
-          { label: 'Everyone with engineering access', pros: 'Maximum velocity.', cons: 'Recipe for drift; this is essentially today.' }
-        ]
-      },
-      { id: 'q2_3', text: 'For each env, who has merge permission per branch (main, staging, feature branches)?', type: 'textarea',
-        placeholder: 'main:        [Senior eng 1], [Senior eng 2]\nstaging:     [Senior eng 1], [Senior eng 2], [Senior eng 3]\nfeature/*:   any team member\nagent/*:     any reviewer (if you use AI-agent branches)',
-        rationale: 'GitHub branch protection enforces this. Today\'s defaults likely allow more people to merge to main than is intentional. Naming it makes the gap explicit.',
-        note: 'The strictest control belongs on main. Staging can be more permissive for velocity. Branch protection rules in GitHub Settings → Branches should match this answer.'
-      },
-      { id: 'q2_4', text: 'List shared service tokens (DB admin keys, deploy tokens, CI / VCS admin) that are NOT tied to a specific person', type: 'textarea',
-        placeholder: 'DB_ADMIN_KEY (production) — shared in password manager\nDEPLOY_TOKEN_PRODUCTION — shared via CI secrets\n…',
-        rationale: 'Shared tokens have no accountability. When something goes wrong with one, "who used it?" has no answer. Listing them surfaces what to rotate to personal credentials.',
-        note: 'Goal in the SDLC doc: zero shared tokens with prod write access. Service tokens for automation are fine if they\'re scoped narrowly and logged.'
-      },
-      { id: 'q2_5', text: 'Secret rotation cadence + owner', type: 'radio',
-        options: ['Quarterly', 'Yearly', 'Only on suspected compromise', 'No rotation policy today'],
-        rationale: 'Long-lived secrets are a security and ops debt. Rotation forces you to know which secrets are still in use and which are dead. Today is most likely "no policy" — formalise it.',
-        tradeoffs: [
-          { label: 'Quarterly', pros: 'Tight security; forces inventory upkeep.', cons: 'High operational cost; rotation incidents.' },
-          { label: 'Yearly', pros: 'Reasonable balance.', cons: 'Compromised secrets active for up to a year.' },
-          { label: 'On-incident only', pros: 'Lowest ops cost.', cons: 'No proactive hygiene; reactive only.' }
-        ]
-      },
-      { id: 'q2_6', text: 'Dev environment expectation — must dev schema match staging, or is intentional drift OK?', type: 'radio',
-        options: ['Match staging exactly; no dev-only objects',
-                  'Additive dev-only objects OK (e.g. auto-login tables, mock-provider tables); document the list',
-                  'Free-for-all; dev is sandbox'],
-        rationale: 'Decide whether dev exists to be a faithful prod proxy or a dev-shortcut playground. If you allow additive dev-only objects (auto-login tables, mock external service tables, etc.), document them or they become accidental drift.',
-        tradeoffs: [
-          { label: 'Exact match', pros: 'Highest fidelity; bugs found in dev guaranteed reproducible in prod.', cons: 'No room for dev-only shortcuts (auto-login, mocks).' },
-          { label: 'Additive DEV_MODE blessed', pros: 'Pragmatic; dev gets shortcuts safely.', cons: 'Drift can mask prod-only bugs; needs maintenance.' },
-          { label: 'Sandbox', pros: 'Maximum dev velocity.', cons: 'Dev becomes useless as a prod proxy.' }
-        ]
-      },
-      { id: 'q2_7', text: 'Mirror SLA — staging→dev sync expectation', type: 'radio',
-        options: ['Every successful staging deploy (automated mirror job)',
-                  'Daily batch',
-                  'On-demand only',
-                  'No mirror; dev rebuilt from scratch monthly'],
-        rationale: 'Without a documented mirror cadence, dev quietly diverges from staging. Decide whether the mirror is policy or just current behaviour, then make breakage of the mirror a known-impact concern.',
-        tradeoffs: [
-          { label: 'Every staging deploy', pros: 'Always current; dev never falls behind.', cons: 'Mirror failures cascade silently if not monitored.' },
-          { label: 'Daily batch', pros: 'Predictable; easier to monitor.', cons: 'Up to 24h drift; can break ongoing dev work.' },
-          { label: 'On-demand', pros: 'Lowest cost.', cons: 'Drift compounds; dev becomes unreliable.' }
-        ]
-      },
-      { id: 'q2_8', text: 'Who can enable paid platform add-ons (custom domain, premium tiers, etc.)?', type: 'text',
-        placeholder: 'e.g. [Billing admin role only]',
-        rationale: 'Add-ons cost real money and change project behaviour. Today most likely "anyone with project access." Should it be tied to billing authority?',
-        note: 'Concrete decisions to capture: (1) who can flip the toggle, (2) who must be informed, (3) where the spend appears in the budget.'
       },
       { id: 'q2_9', text: 'Production write access — persistent for seniors, or break-glass-only?', type: 'radio',
         options: ['Persistent for senior engineers',
@@ -333,61 +242,20 @@ const SECTIONS = [
     ]
   },
   { id: 's3', title: '3. Branching & merge policy',
-    purpose: 'The default branching flow is feature → staging → main. The questions here turn that into enforceable policy — branch protection rules, merge styles, and what each branch represents.',
+    purpose: 'Turn the feature → staging → main flow into enforceable policy — what each branch represents, how it merges, and what gates protect main.',
     questions: [
-      { id: 'q3_1', text: 'Long-lived branches', type: 'checkbox',
-        options: ['main', 'staging', 'release/*', 'hotfix/*', 'develop'],
-        rationale: 'Confirm which branches are permanent fixtures of the repo. Today: main + staging. release/* and hotfix/* are sometimes used informally — formalise or remove.',
-        tradeoffs: [
-          { label: 'Only main + staging', pros: 'Simple; one promotion path.', cons: 'No buffer for in-flight hotfixes.' },
-          { label: '+ release/*', pros: 'Multiple in-flight releases possible.', cons: 'Branching complexity; harder to mentally model.' },
-          { label: '+ hotfix/*', pros: 'Emergency path separate from feature backlog.', cons: 'Extra discipline needed; without it, hotfixes pile up.' }
-        ]
-      },
-      { id: 'q3_2', text: 'Feature branch naming convention', type: 'textarea',
-        placeholder: 'feat/*    — new feature\nfix/*     — bug fix\nchore/*   — refactor / housekeeping\nagent/*  — AI-agent-authored branches (if applicable)\nfeat/<area>-* — area-specific family (e.g. feat/auth-*, feat/billing-*)\n…',
-        rationale: 'Naming gives instant context in PR lists. Confirm the canonical list and what each prefix means.',
-        note: 'Bonus: list any FORBIDDEN patterns (e.g. no spaces, no uppercase, no slashes deeper than 2 levels).'
-      },
       { id: 'q3_3', text: 'Required PR target — must every PR target `staging`, never `main`?', type: 'radio',
         options: ['Yes — always staging', 'Hotfixes may target main directly', 'Either branch OK case-by-case'],
-        rationale: 'The saved project memory says "never push to main without confirmation." Formalise this in the doc and back it with branch protection rules. Today\'s production incident is partly attributable to the staging→main release accumulating 16 days of drift.',
+        rationale: 'Formalise this and back it with branch protection rules. Production incidents are often attributable to a staging→main release accumulating days of drift.',
         tradeoffs: [
           { label: 'Always staging', pros: 'Single promotion path; every change tested in staging; no surprise hotfixes to prod.', cons: 'Slows genuine emergencies; needs a separate fast-track for security.' },
           { label: 'Hotfixes may target main', pros: 'Fast emergency path.', cons: 'Two paths to keep in sync; hotfixes can skip staging\'s real-world check.' },
           { label: 'Case-by-case', pros: 'Flexible.', cons: 'Ad-hoc — exactly the problem we are trying to fix.' }
         ]
       },
-      { id: 'q3_4', text: 'Merge style for PR → staging', type: 'radio',
-        options: ['Squash', 'Rebase', 'Merge commit'],
-        rationale: 'Squash gives clean staging history; rebase preserves all PR commits linearly; merge commits preserve branching topology. Today appears mixed.',
-        tradeoffs: [
-          { label: 'Squash', pros: 'One commit per PR on staging; clean log.', cons: 'Loses commit-level history; harder to bisect within a PR.' },
-          { label: 'Rebase', pros: 'Linear history with all PR commits.', cons: 'Force-pushes feature branches; PR comments lose anchors.' },
-          { label: 'Merge commit', pros: 'Preserves PR boundary in topology.', cons: 'Noisy log; bisect harder.' }
-        ]
-      },
-      { id: 'q3_5', text: 'Merge style for staging → main', type: 'radio',
-        options: ['Squash', 'Rebase', 'Merge commit'],
-        rationale: 'Likely different from PR→staging. Squash collapses N PRs into one main commit (clean but lossy). Merge commit preserves history (better for forensics on a bad release).',
-        tradeoffs: [
-          { label: 'Squash', pros: 'One main commit per release; trivial revert.', cons: 'Loses all PR-level structure on main; release attribution opaque.' },
-          { label: 'Merge commit', pros: 'Full release history on main; per-PR attribution preserved.', cons: 'Revert is "revert the merge commit, -m 1" — needs discipline.' }
-        ]
-      },
-      { id: 'q3_6', text: 'Minimum reviewer count before merge to staging', type: 'radio',
-        options: ['0 — author can self-merge', '1 reviewer', '2 reviewers', 'Code-owner approval (CODEOWNERS file)'],
-        rationale: 'Trade-off between velocity and quality. Self-merge is fastest but rewards rushing; 2-reviewer is rigorous but bottlenecks small teams.',
-        tradeoffs: [
-          { label: '0 (self-merge)', pros: 'Maximum velocity; trust-based.', cons: 'No second pair of eyes; mistakes ship.' },
-          { label: '1 reviewer', pros: 'Standard practice; catches most issues.', cons: 'Single reviewer might rubber-stamp.' },
-          { label: '2 reviewers', pros: 'Hard to land bad code.', cons: 'Slow for small teams; reviewer fatigue.' },
-          { label: 'CODEOWNERS', pros: 'Targeted review by experts.', cons: 'Setup overhead; owner bottlenecks.' }
-        ]
-      },
       { id: 'q3_7', text: 'Minimum reviewer count before merge to main', type: 'radio',
         options: ['Same as staging', '1 reviewer minimum',  '2 reviewers minimum', 'Release manager + owner sign-off'],
-        rationale: 'Main is production. A higher bar than staging is appropriate. Today\'s staging→main releases pass through with the same review burden as a tiny PR.',
+        rationale: 'Main is production. A higher bar than staging is appropriate — otherwise the release moment gets the same review burden as a tiny PR.',
         tradeoffs: [
           { label: '1 reviewer', pros: 'Reasonable.', cons: 'Same as PR-level — no extra rigor for the release moment.' },
           { label: '2 reviewers', pros: 'Forced second pair of eyes on every release.', cons: 'Releases queue waiting for reviewer availability.' },
@@ -395,140 +263,25 @@ const SECTIONS = [
         ]
       },
       { id: 'q3_8', text: 'Required CI checks on `main`', type: 'textarea',
-        placeholder: 'Migration Drift Check\nP0 channel parity contracts\nValidate registries\n…',
-        rationale: 'List exactly which checks block merging to main. Today the list is long and includes some that should be informational. Trimming this is one of the highest-leverage GHA-cost reductions.',
+        placeholder: 'Migration Drift Check\nSchema / contract validation\nLint / typecheck\n…',
+        rationale: 'List exactly which checks block merging to main. Keeping this list short is one of the highest-leverage CI-cost and velocity wins.',
         note: 'Goal: 3–5 checks max. Everything else informational (warns but does not block). Typical must-haves: migration drift check, schema/contract validation, lint/type-check.'
-      },
-      { id: 'q3_9', text: 'Required CI checks on `staging`', type: 'textarea',
-        placeholder: 'Same as main, or trimmed?',
-        rationale: 'Staging tolerates more risk than main. Should the required-check list be smaller? Trading some staging CI strictness for faster iteration is a defensible choice.',
-        tradeoffs: [
-          { label: 'Same as main', pros: 'Consistency; what passes staging will pass main.', cons: 'Higher CI cost; slower staging iteration.' },
-          { label: 'Smaller (fewer required)', pros: 'Faster merges; lower CI cost.', cons: 'Risk that something passes staging but fails main.' }
-        ]
-      },
-      { id: 'q3_10', text: 'Are agent branches (`agent/*`, `claude/*`, etc.) treated differently for CI?', type: 'radio',
-        options: ['Same CI as any other PR (current)', 'Lighter CI — basic lint + types only', 'No CI until marked ready-for-review'],
-        rationale: 'Agents push frequently — sometimes many commits a minute. Running the full CI suite on every push wastes runner minutes. Concurrency-cancel settings help, but lighter CI for in-progress agent branches saves more.',
-        tradeoffs: [
-          { label: 'Same CI', pros: 'No special cases; safest.', cons: 'High CI burn on iteration.' },
-          { label: 'Lighter CI', pros: 'Cheap; still catches the most common breaks.', cons: 'Risk of late-stage failures when full CI runs.' },
-          { label: 'No CI until ready', pros: 'Cheapest; lets agents iterate freely.', cons: 'Can\'t catch obvious break until you remember to mark ready.' }
-        ]
-      },
-      { id: 'q3_11', text: 'Stale branch auto-delete policy', type: 'radio',
-        options: ['Auto-delete on merge (current GH option)', 'Auto-delete N days after merge', 'No auto-delete; manual cleanup'],
-        rationale: 'The branch list bloats fast. Auto-delete on merge is the GitHub default and removes 90% of the noise. Surviving branches are the abandoned ones — schedule a periodic clean-up.',
-        tradeoffs: [
-          { label: 'Auto-delete on merge', pros: 'Hands-off; clean branch list.', cons: 'Sometimes branches are useful to keep for follow-up.' },
-          { label: 'N-day delay', pros: 'Window to keep branch around.', cons: 'Slightly more clutter; needs the automation.' },
-          { label: 'Manual', pros: 'Maximum flexibility.', cons: 'Branches accumulate forever in practice.' }
-        ]
       }
     ]
   },
   { id: 's4', title: '4. Local development standards',
-    purpose: 'What every developer is expected to do BEFORE pushing. Pre-push hooks and skills can enforce most of this — formalising it reduces "works on my machine" surprises.',
+    purpose: 'What every developer is expected to do BEFORE pushing. Pre-push hooks can enforce most of this — formalising it reduces "works on my machine" surprises.',
     questions: [
       { id: 'q4_1', text: 'The "ready to push" checklist (what a dev confirms before pushing)', type: 'textarea',
-        placeholder: '✅ Lint passes locally\n✅ Typecheck passes locally\n✅ Tests touched by change pass locally\n✅ Migration drift check passed against staging\n✅ Updated relevant domain-specific documentation\n…',
+        placeholder: '✅ Lint passes locally\n✅ Typecheck passes locally\n✅ Tests touched by change pass locally\n✅ Migration drift check passed against staging\n✅ No committed secrets\n…',
         rationale: 'A checklist is the cheapest, highest-impact quality intervention. Goes in the SDLC and is enforced by a pre-push hook where possible.',
-        note: 'Suggested items to consider: lint, types, unit tests, migration dry-run, navigate-reference updates, doc updates, feature-flag confirmation, no committed secrets.'
-      },
-      { id: 'q4_2', text: 'Is a predeploy script required before push, or available-on-request?', type: 'radio',
-        options: ['Required (enforced by pre-push hook)', 'Recommended', 'Optional', 'Not used'],
-        rationale: 'A predeploy script (running CI checks locally) shifts the gate from CI-time to developer-time. Making it required shifts CI-time cost to developer-time — fewer GHA minutes, more local CPU.',
-        tradeoffs: [
-          { label: 'Required + hook', pros: 'CI failure rate plummets; cost shifts off GHA.', cons: 'Slower local commits; flaky hooks frustrate.' },
-          { label: 'Recommended', pros: 'Available without enforcement.', cons: 'Adoption is low without enforcement.' },
-          { label: 'Optional / not used', pros: 'No friction.', cons: 'CI becomes the only safety net; cost stays on GHA.' }
-        ]
-      },
-      { id: 'q4_3', text: 'DEV_MODE expectations (what dev env provides that prod does not)', type: 'textarea',
-        placeholder: 'Auto-login as a dev user\nOAuth callback short-circuits (avoid redirects to real providers)\nMock external service clients (so dev does not call real APIs)\nGuards on external comms (no real Slack/email in dev)\nVisible DEV MODE indicator in UI\nOutbox-only webhook senders\n…',
-        rationale: 'If you allow additive dev-only objects (auto-login, mock providers, sandbox webhooks), this is the list. Surfacing it in the SDLC means new joiners know what shortcuts exist (and why dev is not a true prod proxy).',
-        note: 'Bonus: link to your dev-environment guide from this section.'
-      },
-      { id: 'q4_4', text: 'How do new contributors seed dev with realistic data?', type: 'textarea',
-        placeholder: 'Database fixture seed command\nSecondary data store seed\nCombined seed\n…',
-        rationale: 'A blank dev env is useless. Seeded data is the difference between "I can iterate" and "I have to invent users every five minutes."',
-        note: 'Capture: what each seed produces, how long it takes, idempotency promises, what it does NOT seed (e.g. real production-shape data, AI-generated context).'
-      },
-      { id: 'q4_5', text: 'Test fixtures — location, ownership, refresh cadence', type: 'textarea',
-        placeholder: 'Location: tests/regression-fixtures/, tests/e2e/platform-features/\nOwner: feature owner adds fixtures when fixing bugs\nRefresh: never — fixtures are immutable per bug\n…',
-        rationale: 'If you have an automated reminder workflow nudging devs to add fixtures, link to it. Confirm where they live, who maintains them, and how stale-fixture rot is prevented.',
-        note: 'Worth answering: does adding a regression fixture block PR merge or is it advisory? (Today it is advisory.)'
-      },
-      { id: 'q4_6', text: 'Local Supabase support', type: 'radio',
-        options: ['Supported and documented (`supabase start`)', 'Tolerated but unsupported', 'Not used — everyone hits cloud dev'],
-        rationale: 'Local Supabase enables truly offline dev, but it diverges from cloud dev fast. Decide whether the team commits to keeping the local stack working.',
-        tradeoffs: [
-          { label: 'Supported', pros: 'Offline dev possible; faster iteration.', cons: 'Extra maintenance; local↔cloud divergence is a real cost.' },
-          { label: 'Tolerated', pros: 'No commitment; experts can use it.', cons: 'New joiners hit divergence and lose hours.' },
-          { label: 'Not used', pros: 'One target to maintain.', cons: 'No offline dev; cloud-dev outages block everyone.' }
-        ]
-      },
-      { id: 'q4_7', text: 'Should branches reference a tracking ticket / PR description requirements?', type: 'radio',
-        options: ['Yes — branch name includes ticket ID',
-                  'No required ticket — PR description must explain the change',
-                  'Both required',
-                  'Neither — commits speak for themselves'],
-        rationale: 'For a small team where everyone knows context, no ticket is fine. As team grows, the lack of a paper trail bites.',
-        tradeoffs: [
-          { label: 'Ticket in branch name', pros: 'Instant context; clickable trace.', cons: 'Requires a ticketing system; friction for tiny fixes.' },
-          { label: 'PR description', pros: 'Always-on; flexible.', cons: 'Description quality varies wildly.' },
-          { label: 'Both', pros: 'Maximum traceability.', cons: 'Highest friction.' },
-          { label: 'Neither', pros: 'No friction.', cons: 'Forensics on a 6-month-old PR are hard.' }
-        ]
-      },
-      { id: 'q4_8', text: 'When is pair/mob programming expected?', type: 'checkbox',
-        options: ['Database migrations', 'Auth changes', 'Production hotfixes', 'Cron registry changes', 'Security-sensitive code', 'Never required, always optional'],
-        rationale: 'Pair programming costs time but slashes incident risk in specific high-stakes areas. The list belongs in the SDLC so engineers know when to flag for a buddy.',
-        note: 'Pair pressure scales with blast radius. Direct prod-impacting changes (migrations, auth) almost always benefit; pure feature work rarely needs it.'
+        note: 'Suggested items: lint, types, unit tests, migration dry-run, doc updates, no committed secrets.'
       }
     ]
   },
   { id: 's5', title: '5. Code review & quality gates',
-    purpose: 'What CI runs, what blocks merge, and what is a human-judgment review. Today the GHA list is sprawling — this section is where you pick the small set that matters.',
+    purpose: 'What blocks merge, how fast review happens, and how AI-authored code is treated. Pick the small set of rules that actually matter.',
     questions: [
-      { id: 'q5_1', text: 'Classify every workflow in .github/workflows/ as gating, informational, or out-of-scope', type: 'textarea',
-        placeholder: 'GATING:\n  - migration-drift-check.yml\n  - validate-registries.yml\n  - pr-quality.yml (knip)\n  - qa-meta-suite.yml\n\nINFORMATIONAL:\n  - regression-fixture-reminder.yml\n  - visual-regression.yml\n  - skill-diff.yml\n\nOUT OF SCOPE / REMOVE:\n  - …',
-        rationale: 'If your CI is sprawling (more than ~10 workflows), many will be misclassified. A per-workflow cost dashboard (e.g. via gh api or a billing export) shows where to trim. This is where you trim.',
-        note: 'Heuristic: a workflow is gating only if a failure should literally block the PR. Everything else is information, and information should not run on every push.'
-      },
-      { id: 'q5_2', text: 'Knip / lint / typecheck — gate on PR or post-merge?', type: 'radio',
-        options: ['Gate every PR (current)', 'Gate PR + post-merge to staging', 'Post-merge only (PR gets informational warning)'],
-        rationale: 'Per-PR gating catches issues earliest but costs CI minutes. Post-merge gating shifts the surface to a single batched run.',
-        tradeoffs: [
-          { label: 'Gate PR', pros: 'Catches issues before review starts.', cons: 'Highest CI minutes; agents trigger many runs.' },
-          { label: 'PR + post-merge', pros: 'Defense in depth.', cons: 'Duplicate work; doubled cost.' },
-          { label: 'Post-merge only', pros: 'Lowest cost; one run per staging push.', cons: 'Issues can land on staging before detection.' }
-        ]
-      },
-      { id: 'q5_3', text: 'Visual regression — per-PR or per-release?', type: 'radio',
-        options: ['Per-PR (current)', 'Per staging→main release only', 'Manual via label (run-visual-regression)'],
-        rationale: 'Visual regression runs Playwright + screenshot diffing. Expensive. Worth it on releases; questionable on every PR.',
-        tradeoffs: [
-          { label: 'Per-PR', pros: 'No regression lands on staging.', cons: 'High cost; many false positives from intentional UI changes.' },
-          { label: 'Per release', pros: 'Sees the cumulative effect; lower cost.', cons: 'Bisect harder if regression detected at release.' },
-          { label: 'Label-gated', pros: 'Cheapest; opt-in for high-stakes PRs.', cons: 'Easy to forget; UI bugs slip through.' }
-        ]
-      },
-      { id: 'q5_4', text: 'E2E (full Playwright suite) — when does it run?', type: 'checkbox',
-        options: ['On every PR push', 'On PR label (run-e2e)', 'Nightly cron (current)', 'Weekly full sweep', 'On staging→main only', 'Manual workflow_dispatch'],
-        rationale: 'Full E2E is the most expensive CI surface. The codebase already has nightly + on-demand + affected-feature-on-push. Confirm what stays and what stops.',
-        note: 'Affected Feature E2E (on push to staging/main) is the highest-value variant — runs only the tests touched by the merge. Consider keeping that + nightly, dropping the rest.'
-      },
-      { id: 'q5_5', text: 'Required test coverage for new code', type: 'radio',
-        options: ['None (current)', '> 50% diff coverage', '> 80% diff coverage', 'New code must have at least one test, no % target'],
-        rationale: 'Coverage targets force tests but can incentivise "tests that achieve coverage without checking behaviour." A diff-coverage target is the most useful — old code stays uncovered, new code must be tested.',
-        tradeoffs: [
-          { label: 'None', pros: 'Zero friction.', cons: 'Tests are an afterthought; coverage rots.' },
-          { label: '> 50% diff', pros: 'Forces some discipline.', cons: 'Easy to game.' },
-          { label: '> 80% diff', pros: 'Real bar.', cons: 'Some genuinely hard-to-test code blocked; tempts useless tests.' },
-          { label: 'At least one test', pros: 'Cultural signal without arbitrary number.', cons: 'Vague; reviewer disputes.' }
-        ]
-      },
       { id: 'q5_6', text: 'Review SLA — first response within how long?', type: 'radio',
         options: ['1 working hour', '4 working hours', '1 working day', '2 working days', 'No SLA'],
         rationale: 'A review SLA is the difference between a 1-day PR and a 1-week PR. Pick something realistic given team size and timezone spread.',
@@ -539,71 +292,36 @@ const SECTIONS = [
           { label: 'No SLA', pros: 'No pressure on reviewers.', cons: 'PRs go stale; merge conflicts pile up.' }
         ]
       },
-      { id: 'q5_7', text: 'Self-approve-and-merge permitted?', type: 'radio',
-        options: ['Yes for trivial PRs (typo, comment, doc-only)',
-                  'Yes always (trust-based)',
-                  'No — every PR needs a separate merger',
-                  'No, except for documented emergency cases'],
-        rationale: 'Self-merge is fast but undermines the second-pair-of-eyes principle. The pragmatic middle: allow for genuinely trivial, ban for behaviour-changing.',
-        tradeoffs: [
-          { label: 'Yes for trivial', pros: 'Frictionless for tiny changes; preserves review on real changes.', cons: 'Boundary disputes ("is this trivial?").' },
-          { label: 'Yes always', pros: 'Maximum velocity.', cons: 'Quality and security at author\'s discretion.' },
-          { label: 'No', pros: 'Always-on second pair of eyes.', cons: 'Reviewer required for typo fixes; slows trivial work.' }
-        ]
-      },
-      { id: 'q5_8', text: 'Documentation expectations per PR type', type: 'textarea',
-        placeholder: 'Feature PR: update user docs + relevant domain documentation\nBackend / API PR: update the relevant domain documentation\nMigration PR: header comment with rollback strategy\nBug fix: add regression test (advisory or required?)\nDoc PR: no extra requirements\n…',
-        rationale: 'Without explicit doc expectations, docs rot. Some teams use git hooks or CI checks to enforce this. Make the rules canonical here.',
-        note: 'Worth specifying: which docs are required, which are nice-to-have, and who reviews doc adequacy.'
-      },
-      { id: 'q5_9', text: 'Test harness requirement — is the qa-test-harness skill\'s "never deliver a feature without one" rule real?', type: 'radio',
-        options: ['Yes — required for every feature PR; blocks merge',
-                  'Yes — strongly encouraged but not blocking',
-                  'No — only for major features',
-                  'No — harnesses are out of date / unused'],
-        rationale: 'If you have a test-harness convention (every feature ships with a QA harness page), is it real policy or aspirational? Decide whether this is policy or aspiration. Honest answer is more useful than a strict policy nobody follows.',
-        tradeoffs: [
-          { label: 'Blocking', pros: 'QA quality compounds.', cons: 'Slows feature shipping; harnesses can be busywork.' },
-          { label: 'Encouraged', pros: 'Cultural signal without enforcement.', cons: 'Adoption varies; eventually unused.' },
-          { label: 'Major features only', pros: 'Right-sized.', cons: '"Major" disputes.' },
-          { label: 'Honest "unused"', pros: 'Truthful; allows decision on whether to revive or retire.', cons: '—' }
-        ]
-      },
-      { id: 'q5_10', text: 'Action & skill registry — process for adding new entries', type: 'textarea',
-        placeholder: '1. PR adds entry to the relevant registry file\n2. Registry CI validator passes (required schema fields populated)\n3. Reviewer = registry owner + domain owner\n…',
-        rationale: 'Today\'s incident PR #1472 was partly blocked by 6 new actions missing the CDR-009 required fields. Capture the process so this is rarer.',
-        note: 'Worth listing: the schema of a valid entry, the validators that must pass, and the named owner who reviews additions.'
-      },
       { id: 'q5_11', text: 'AI-generated code — does an AI-authored PR get the same human review as a human-authored one, more, or less?', type: 'radio',
         options: ['Same gate — human review + all CI checks, regardless of author',
                   'Stricter — AI-authored PRs need an extra reviewer or senior sign-off',
                   'Lighter — AI PRs auto-merge once CI is green',
                   'No distinction — we don\'t label AI-authored PRs'],
-        rationale: 'In an AI-driven workflow the human reviewer is the "loss function" — the gate that catches a bad AI assumption before it ships. AWS\'s AI-DLC is explicit that developers retain ultimate responsibility for validating AI output. The volume of AI-authored code makes it tempting to wave through; decide deliberately rather than by default.',
+        rationale: 'In an AI-driven workflow the human reviewer is the "loss function" — the gate that catches a bad AI assumption before it ships. The volume of AI-authored code makes it tempting to wave through; decide deliberately rather than by default.',
         tradeoffs: [
           { label: 'Same gate', pros: 'Author-agnostic; one standard; review stays meaningful.', cons: 'Reviewer load scales with AI output volume.' },
           { label: 'Stricter', pros: 'Extra scrutiny where the author can\'t be questioned.', cons: 'Slows the fastest part of the pipeline; can feel like distrust.' },
           { label: 'Lighter', pros: 'Maximum velocity.', cons: 'Green CI ≠ correct; un-reviewed AI code is how subtle bugs ship at scale.' },
-          { label: 'No distinction', pros: 'No labelling overhead.', cons: 'Can\'t reason about or measure AI-code risk; today.' }
+          { label: 'No distinction', pros: 'No labelling overhead.', cons: 'Can\'t reason about or measure AI-code risk.' }
         ]
       }
     ]
   },
   { id: 's6', title: '6. Database migration governance',
-    purpose: 'The elephant. Today\'s 6-hour incident was 80% migration governance failures: an off-the-books MCP dispatch, an out-of-order constraint, a nested-$$ parse bug, missing placeholder rows. This section is where the SDLC pays back.',
+    purpose: 'The elephant. Most multi-hour deploy incidents are migration-governance failures: off-the-books direct writes, out-of-order constraints, non-idempotent SQL. This is where the SDLC pays back.',
     questions: [
       { id: 'q6_1', text: 'Source of truth for the schema', type: 'radio',
-        options: ['supabase/migrations/ folder (file = truth)',
+        options: ['migrations/ folder (file = truth)',
                   'The DB itself (apply-then-commit)',
                   'Mixed (current state)'],
-        rationale: 'When the repo and DB disagree, which one wins? Today the answer is "depends on whose laptop." This is the foundation question — every other migration rule flows from it.',
+        rationale: 'When the repo and DB disagree, which one wins? This is the foundation question — every other migration rule flows from it.',
         tradeoffs: [
           { label: 'Files', pros: 'Reproducible; code-review-able; rollback via revert + new migration.', cons: 'Requires discipline; out-of-band changes need recovery.' },
           { label: 'DB itself', pros: 'Matches operational reality.', cons: 'Cannot rebuild from scratch; no review trail.' },
-          { label: 'Mixed', pros: '—', cons: 'This is today and it caused the orphan we recovered.' }
+          { label: 'Mixed', pros: '—', cons: 'Produces orphans (schema with no matching file in the repo).' }
         ]
       },
-      { id: 'q6_2', text: 'Policy on direct prod DB writes (Management API, SQL editor, MCP `apply_migration`)', type: 'radio',
+      { id: 'q6_2', text: 'Policy on direct prod DB writes (Management API, SQL editor, agent `apply_migration`)', type: 'radio',
         options: ['Banned outright',
                   'Banned by default; allowed with named authoriser + paired commit within 4 hours',
                   'Break-glass only (active incident)',
@@ -616,75 +334,6 @@ const SECTIONS = [
           { label: 'Permitted', pros: '—', cons: 'Produces orphans (schema rows with no matching .sql file in the repo).' }
         ]
       },
-      { id: 'q6_3', text: 'Supabase MCP apply_migration tool — what policy per environment?', type: 'textarea',
-        placeholder: 'Dev cloud: permissive (current default)\nStaging:   allowed; paired commit within 4 hours; logged to #dev-notifications\nProduction: forbidden without active incident + named authoriser + post-event PR within 24h',
-        rationale: 'The MCP tool is convenient and dangerous. Per-env policy lets you keep it useful in dev/staging while locking down prod.',
-        note: 'Concrete: who can authorise (per env), what audit trail must exist, what happens if the audit trail is missing.'
-      },
-      { id: 'q6_4', text: 'Migration size cap — when does a migration need extra review?', type: 'radio',
-        options: ['No cap',
-                  'Over 100 lines requires a second reviewer',
-                  'Touching > 3 tables requires a second reviewer',
-                  'Any migration touching critical tables (deals, meetings, profiles) requires a second reviewer'],
-        rationale: 'Big migrations have outsized risk. A formal trigger for extra review is cheap.',
-        tradeoffs: [
-          { label: 'No cap', pros: 'Simple.', cons: 'Big-blast-radius migrations get the same review as a comment fix.' },
-          { label: 'Line count', pros: 'Easy to enforce.', cons: 'Line count is a poor proxy for risk.' },
-          { label: 'Table count', pros: 'Closer to actual risk.', cons: 'Schema-only changes (constraints, indexes) might not "touch" a table.' },
-          { label: 'Critical-table list', pros: 'Targets the actual risk.', cons: 'List drifts; needs maintenance.' }
-        ]
-      },
-      { id: 'q6_5', text: 'Migration ownership — who reviews migrations specifically?', type: 'text',
-        placeholder: 'Named person or rota: e.g. Andrew (primary), Max (backup)',
-        rationale: 'Migration review is its own skill. Letting any reviewer ack a migration is how the constraint-without-data-check bug from today\'s incident lands on main.',
-        note: 'Ideal: a designated migration reviewer per release window. PRs touching migrations need their +1 in addition to the normal reviewer.'
-      },
-      { id: 'q6_6', text: 'Pre-flight test on staging — required dwell time before staging→main?', type: 'radio',
-        options: ['No dwell time required',
-                  'Migration must have been on staging for ≥ 1 hour',
-                  'Migration must have been on staging for ≥ 24 hours',
-                  'Migration must have been on staging since the last release'],
-        rationale: 'Today\'s release accumulated 16 days of staging activity; some migrations failed on prod because production data triggered constraint violations staging didn\'t have. A dwell window catches some of this.',
-        tradeoffs: [
-          { label: 'None', pros: 'Fast.', cons: 'Migrations can leap from PR-merge to prod within minutes.' },
-          { label: '≥ 1 hour', pros: 'Minimum smoke window.', cons: 'Doesn\'t catch slow-burn issues.' },
-          { label: '≥ 24 hours', pros: 'Real exposure to staging traffic.', cons: 'Slows urgent fixes; needs hotfix exception.' },
-          { label: 'Since last release', pros: 'Aligns with release cadence; simple rule.', cons: 'For slow release cadences, can be days/weeks.' }
-        ]
-      },
-      { id: 'q6_7', text: 'Out-of-order migrations — what policy?', type: 'radio',
-        options: ['Reject all out-of-order migrations (re-timestamp before merging)',
-                  'Allow with a deploy-time fallback that forces apply regardless of order',
-                  'Allow only for hotfix branches'],
-        rationale: 'When committed migrations have timestamps older than the most recently applied one on the target DB, the standard migration tools refuse to apply. Decide whether to fail loudly (force re-timestamping) or allow a fallback that ignores ordering.',
-        tradeoffs: [
-          { label: 'Reject', pros: 'Clean migration ordering; no surprise out-of-order applies.', cons: 'Requires constant re-timestamping as staging frontier advances.' },
-          { label: 'Allow + --include-all', pros: 'Pragmatic; releases ship regardless of order.', cons: 'Out-of-order migrations applied with weak ordering guarantees.' },
-          { label: 'Hotfix only', pros: 'Balance.', cons: 'Boundary disputes about what counts as hotfix.' }
-        ]
-      },
-      { id: 'q6_8', text: 'Placeholder / no-op migration files (used to bridge tracking-table gaps)', type: 'radio',
-        options: ['No new placeholders; clean up existing ones over time',
-                  'Continue current pattern; placeholders are accepted scar tissue',
-                  'Stop, but freeze the existing placeholders (do not delete)',
-                  'Not applicable — we do not use placeholders'],
-        rationale: 'Some teams use no-op SQL files to bridge gaps in the migration-tracking table when history was lost. They are a fragile pattern — they cause unique-key collisions when used with force-apply flags. If you use them, decide whether to keep the pattern.',
-        tradeoffs: [
-          { label: 'No new + cleanup', pros: 'Long-term clean state.', cons: 'Cleanup is risky work; needs prioritisation.' },
-          { label: 'Continue', pros: 'Pragmatic; accepts the pattern.', cons: 'Long-term debt; each release sees the collision risk.' },
-          { label: 'Freeze', pros: 'Bounded debt.', cons: 'Existing ones stay forever.' },
-          { label: 'N/A', pros: 'Avoid the trap entirely.', cons: '—' }
-        ]
-      },
-      { id: 'q6_9', text: 'Constraint-adding migrations — require pre-flight verification?', type: 'radio',
-        options: ['Yes — every CHECK/UNIQUE/FK migration must include a SELECT that verifies no existing rows violate (and the verifier must pass)',
-                  'No — author is responsible'],
-        rationale: 'Constraint-adding migrations (CHECK / UNIQUE / FK) frequently fail in production because real-world data violates the new constraint even when staging data does not. A pre-flight SELECT included in the same migration catches this at PR time, not at deploy time.',
-        tradeoffs: [
-          { label: 'Required pre-flight', pros: 'Catches constraint-vs-data conflicts at PR time.', cons: 'Extra discipline; the verifier is itself code that can be wrong.' },
-          { label: 'Author-only', pros: 'No process change.', cons: 'Constraint violations surface mid-deploy.' }
-        ]
-      },
       { id: 'q6_10', text: 'Idempotency checklist — what must every migration use?', type: 'checkbox',
         options: ['CREATE OR REPLACE for functions',
                   'CREATE INDEX IF NOT EXISTS',
@@ -693,177 +342,48 @@ const SECTIONS = [
                   'ALTER TABLE … ADD COLUMN IF NOT EXISTS',
                   'DO $$ BEGIN … EXCEPTION WHEN duplicate_object THEN NULL; END $$;',
                   'Dollar-quote tags must be unique within the file (no nested $$ collisions)'],
-        rationale: 'Today TWO migrations failed: one on `CREATE OR REPLACE` changing a return type (needs prior DROP), and one on a nested-$$ parse bug. Both are mechanical checks that belong in a linter or pre-commit hook.',
+        rationale: 'Migrations commonly fail on mechanical issues — a CREATE OR REPLACE changing a return type, or a nested-$$ parse bug. These are mechanical checks that belong in a linter or pre-commit hook.',
         note: 'Consider a `scripts/check-migration-idempotency.mjs` that runs in CI on every migration file.'
       },
       { id: 'q6_11', text: 'Rollback strategy per migration — required header comment?', type: 'radio',
         options: ['Yes — every migration must have a `-- Rollback:` section in its header',
                   'No — migrations are forward-only; rollback = revert + new migration',
                   'Required only for destructive changes (DROP TABLE/COLUMN, ALTER type)'],
-        rationale: 'Forward-only is the realistic stance for Supabase. But a one-line "how would you reverse this" forces the author to think about reversibility before writing.',
+        rationale: 'Forward-only is the realistic stance for most Postgres setups. But a one-line "how would you reverse this" forces the author to think about reversibility before writing.',
         tradeoffs: [
           { label: 'Required always', pros: 'Author thinks reversibility; forensic clarity later.', cons: 'Bureaucratic for trivial migrations.' },
           { label: 'Forward-only', pros: 'Honest about the technology.', cons: 'No reversibility thinking captured.' },
           { label: 'Destructive only', pros: 'Right-sized; targets actual risk.', cons: 'Boundary disputes.' }
         ]
-      },
-      { id: 'q6_12', text: 'Migration freeze before staging→main release', type: 'radio',
-        options: ['No freeze',
-                  '24-hour freeze (no new migrations to staging in last 24h before release)',
-                  'Freeze announced per release (release manager decides)'],
-        rationale: 'A freeze window lets staging settle before promotion. Today\'s release would have had a smaller surface if migrations from the last day of staging weren\'t in scope.',
-        tradeoffs: [
-          { label: 'No freeze', pros: 'Continuous flow.', cons: 'Releases ship "still-warm" migrations.' },
-          { label: '24h freeze', pros: 'Forces staging settling.', cons: 'Sometimes blocks legitimate same-day fixes.' },
-          { label: 'Per-release announcement', pros: 'Flexible.', cons: 'Ad-hoc; can become "never frozen."' }
-        ]
-      },
-      { id: 'q6_13', text: 'When direct prod patch IS necessary (rare emergency), what is the protocol?', type: 'textarea',
-        placeholder: '1. Active incident must be declared (Slack #incidents)\n2. Named authoriser approves in-thread (Andrew or Max)\n3. SQL or MCP apply_migration executed via Andrew\'s account\n4. Paired commit-and-PR within 24h, referencing the incident\n5. Incident retro within 7 days documents why direct patch was needed\n…',
-        rationale: 'Today\'s orphan came from an emergency dispatch with no commit follow-up. Documenting the protocol is how the next emergency leaves a trace.',
-        note: 'Worth specifying: who can declare, who can authorise, what the audit trail must contain, what time window the follow-up PR has.'
       }
     ]
   },
   { id: 's7', title: '7. CI/CD pipeline architecture',
-    purpose: 'Where each check runs — GitHub Actions, Railway, edge functions, local skills. The bias here is intentional: move what can move off GHA, keep on GHA only what truly needs GitHub context.',
+    purpose: 'Where each check runs and what couples to what. Keep on CI only what truly needs VCS context; never let the frontend ship against a half-migrated DB.',
     questions: [
-      { id: 'q7_1', text: 'GitHub Actions monthly cost target', type: 'select',
-        options: ['Under $30', 'Under $50', 'Under $100', 'No specific target'],
-        rationale: 'A budget target frames the cost-shifting decisions below. The CI dashboard at `/platform/dev/migrations?tab=ci-pipeline` shows ~$63/mo top-12 measured today. Setting a target makes optimisation a known goal.',
+      { id: 'q7_11', text: 'Frontend deploy coupling — gate frontend rebuild on db-migrations success?', type: 'radio',
+        options: ['Yes — frontend must not redeploy if db-migrations failed',
+                  'No — frontend redeploys independently'],
+        rationale: 'A classic incident: db-migrations fail, edge functions skip, but the frontend redeploys regardless — serving new JS that expects a schema that does not exist. Gating closes that gap.',
         tradeoffs: [
-          { label: 'Under $30', pros: 'Forces real cost discipline.', cons: 'Some valuable workflows might get cut.' },
-          { label: 'Under $50', pros: 'Achievable with the work already in flight.', cons: '—' },
-          { label: 'Under $100', pros: 'Comfortable headroom.', cons: 'Less optimisation pressure.' },
-          { label: 'No target', pros: 'Optimise on need.', cons: 'Bills creep over time.' }
-        ]
-      },
-      { id: 'q7_2', text: 'What stays on GitHub Actions (and why)?', type: 'textarea',
-        placeholder: 'PR-time checks that need VCS context:\n  - migration drift / schema diff vs base branch\n  - typed-registry validation (diff strict mode)\n  - lint / typecheck (PR pass/fail signal)\n  - Required gating checks for branch protection\n\nDeploy workflows (need VCS Apps integration):\n  - main deploy pipeline\n  - any environment-specific deploy hooks',
-        rationale: 'Anything that needs the diff against the base branch, the PR comment surface, or branch-protection gating belongs here. Everything else can move.',
-        note: 'Heuristic: if a workflow only does `curl https://…/api/cron/…`, it does not need a GitHub runner.'
-      },
-      { id: 'q7_3', text: 'What can move OFF GitHub Actions?', type: 'checkbox',
-        options: ['Scheduled HTTP pings (smoke checks) → your hosting platform\'s cron / pg_cron',
-                  'Edge function periodic invocations → pg_cron + a runner service',
-                  'Advisory PR comments → app webhook / VCS app',
-                  'Nightly E2E suite → dedicated browser-runner service',
-                  'Predeploy quality checks → pre-commit / pre-push hook',
-                  'Docs sync / generation → on-demand or weekly cron'],
-        rationale: 'Each candidate has a concrete alternative outside the CI runner. The aggregate saving for a small-to-medium team is typically $20-40/mo.',
-        note: 'Migration plan: pick one per week, validate the move on staging, then retire the CI workflow.'
-      },
-      { id: 'q7_4', text: 'Internal scripts / skills — which formally replace which CI workflows?', type: 'textarea',
-        placeholder: 'predeploy script         → replaces local Quality Gates job on staging push (informational)\npr-check script          → developer-side preview of CI checks before pushing\nci-heal script           → self-healing CI monitor (replaces manual rerun-failed)\npre-launch-audit script  → optional pre-release audit\n…',
-        rationale: 'Internal scripts / skills are the mechanism for shifting CI-time work to developer-time. Map each candidate.',
-        note: 'Goal: every script in the table either replaces a CI workflow or augments one. Scripts that are documented but unused belong in §13 (retirement candidates).'
-      },
-      { id: 'q7_5', text: 'Pre-commit / pre-push hook policy', type: 'radio',
-        options: ['Hooks installed by default for all devs (.githooks/*)',
-                  'Hooks opt-in; documented but not enforced',
-                  'No hooks; everything in CI'],
-        rationale: 'Hooks shift CI-time cost to developer-time. They also catch issues before the developer pushes. If a `.githooks/` directory already exists in your repo, confirm whether adoption is enforced.',
-        tradeoffs: [
-          { label: 'Default-on', pros: 'Maximum cost shift; CI fail rate drops.', cons: 'Slow local commits if hooks are heavy; new joiners hit confusion.' },
-          { label: 'Opt-in', pros: 'No surprise friction.', cons: 'Adoption stays low.' },
-          { label: 'No hooks', pros: 'Zero local friction.', cons: 'All cost stays on CI.' }
-        ]
-      },
-      { id: 'q7_6', text: 'Dedicated test-runner / browser-runner service — ownership and monitoring', type: 'textarea',
-        placeholder: 'Owner: [Engineer name]\nMonitoring: hosting platform dashboard + heartbeat watchdog\nUpgrade cadence: monthly browser-version bump\n…',
-        rationale: 'If you move heavy test workloads off CI, the dedicated runner service needs an owner and a monitoring posture. Without one, the move silently fails.'
-      },
-      { id: 'q7_7', text: 'Concurrency rules — apply globally to every workflow?', type: 'radio',
-        options: ['Yes — every workflow gets `concurrency: { group: workflow-ref, cancel-in-progress: true }`',
-                  'Yes for PR; no for cron / deploy',
-                  'Per-workflow case-by-case'],
-        rationale: 'Concurrency groups cancel obsolete runs (e.g. when a new commit is pushed during an in-flight CI run on the same PR). Codifying as policy means new workflows get it by default.',
-        tradeoffs: [
-          { label: 'All workflows', pros: 'No straggler runs; predictable cost.', cons: 'A long cron interrupted by a re-trigger might lose its work.' },
-          { label: 'PR only', pros: 'Cancel obsolete commits; preserves cron continuity.', cons: 'Mixed rule.' },
-          { label: 'Case-by-case', pros: 'Maximum flexibility.', cons: 'New workflows often forget; cost creep.' }
-        ]
-      },
-      { id: 'q7_8', text: 'Required vs optional checks rebalance — proposal: keep 3-5 required', type: 'textarea',
-        placeholder: 'Required (gate merge):\n  - migration / schema drift check\n  - typed-registry validation\n  - lint / typecheck\n\nInformational (warn only):\n  - advisory fixture / docs reminders\n  - visual regression (post-merge only)\n  - registry diff reports\n  - everything else',
-        rationale: 'Branch protection rules with too many required checks force every PR to wait for every check. Trimming this is the single biggest velocity win.'
-      },
-      { id: 'q7_9', text: 'Cron-runner architecture — where do scheduled jobs live?', type: 'radio',
-        options: ['pg_cron for DB-touching jobs',
-                  'A dedicated runner service for HTTP-only jobs',
-                  'CI scheduled workflows',
-                  'Mix — by job, not centralised'],
-        rationale: 'Most teams end up with all three patterns. Picking a default ("DB-touching → pg_cron, HTTP-only → runner service, urgent-needs-VCS → CI") reduces decisions and makes audits easier.',
-        note: 'A central cron registry that tracks all three lets you audit "every scheduled job, anywhere" in one place. Document the routing rule so new crons land in the right place by default.'
-      },
-      { id: 'q7_10', text: 'Backend deploy strategy (edge functions, lambdas, microservices)', type: 'radio',
-        options: ['Incremental (deploy only what changed, baseline tag for safety)',
-                  'Full redeploy on every push',
-                  'Manual via on-demand workflow trigger'],
-        rationale: 'Incremental is the right call. Documenting it formally helps when the baseline tag breaks (it has, several times).',
-        tradeoffs: [
-          { label: 'Incremental', pros: 'Fast; cheap.', cons: 'Baseline-tag drift can silently skip functions; needs occasional rebuild.' },
-          { label: 'Full', pros: 'Simple; nothing skipped.', cons: 'Slow; expensive.' },
-          { label: 'Manual', pros: 'Maximum control.', cons: 'Easy to forget; releases miss functions.' }
-        ]
-      },
-      { id: 'q7_11', text: 'Frontend deploy coupling — gate Railway frontend rebuild on db-migrations success?', type: 'radio',
-        options: ['Yes — Railway must not redeploy frontend if db-migrations failed',
-                  'No — Railway redeploys independently (current)'],
-        rationale: 'Today\'s incident: db-migrations failed, edge-functions skipped, BUT Railway redeployed the frontend on main push regardless. Result: production frontend served new JS expecting schema that didn\'t exist.',
-        tradeoffs: [
-          { label: 'Gated', pros: 'Frontend never serves against half-migrated DB; prevents today\'s exact scenario.', cons: 'Requires Railway integration changes; coupling = harder rollback.' },
-          { label: 'Independent', pros: 'Frontend ships regardless of backend.', cons: 'Today.' }
-        ]
-      },
-      { id: 'q7_12', text: 'AI-generated tests — does the pipeline accept tests authored by AI, and how are they validated before they can gate a merge?', type: 'radio',
-        options: ['Accepted, but a human reviews/approves the test cases before they gate',
-                  'Accepted and trusted automatically once green',
-                  'Generated as a starting point only; humans rewrite before merge',
-                  'Not used — all tests are human-authored'],
-        rationale: 'AI-DLC has AI auto-generate functional, security, and performance tests — but only after humans validate the scenarios and cases does the agent execute them. A test nobody reviewed can pass while asserting the wrong thing, giving false confidence. Decide whether AI tests gate, advise, or seed.',
-        tradeoffs: [
-          { label: 'Human-validated gate', pros: 'Captures AI\'s test-generation leverage while a human confirms the assertions are right.', cons: 'Review effort; humans must actually read generated assertions.' },
-          { label: 'Auto-trusted', pros: 'Fastest; zero review cost.', cons: 'Green tests with wrong assertions lock in bugs as "verified".' },
-          { label: 'Seed only', pros: 'AI does the boilerplate; humans own correctness.', cons: 'Less leverage; rewriting can be slower than writing.' },
-          { label: 'Human-authored only', pros: 'Full control over coverage.', cons: 'Forgoes AI\'s biggest test-coverage win.' }
+          { label: 'Gated', pros: 'Frontend never serves against a half-migrated DB; prevents the exact scenario above.', cons: 'Requires deploy-integration changes; coupling = harder rollback.' },
+          { label: 'Independent', pros: 'Frontend ships regardless of backend.', cons: 'Half-deploy states reach real users.' }
         ]
       }
     ]
   },
   { id: 's8', title: '8. Release cadence & approvals',
-    purpose: 'How often staging promotes to main, who decides, what triggers a release. Today\'s 16-day gap accumulated 1,500 commits and surfaced 3 latent bugs simultaneously. Tighter cadence = smaller releases = lower per-release risk.',
+    purpose: 'How often staging promotes to main, and what deliberate gate sits before prod. Tighter cadence = smaller releases = lower per-release risk.',
     questions: [
       { id: 'q8_1', text: 'Target staging → main cadence', type: 'radio',
         options: ['Daily (small releases)', 'Twice-weekly (Tue/Thu)', 'Weekly', 'Ad-hoc when ready', 'Monthly'],
-        rationale: 'Today\'s pain came from 16 days of accumulated drift. Daily releases mean each one has a tiny diff and a tiny blast radius.',
+        rationale: 'Accumulated drift is what makes releases dangerous. Frequent releases mean each one has a tiny diff and a tiny blast radius.',
         tradeoffs: [
           { label: 'Daily', pros: 'Smallest blast radius; fastest feedback; smallest incidents.', cons: 'Requires automation; release fatigue if manual.' },
           { label: 'Twice-weekly', pros: 'Predictable schedule; good balance.', cons: '3-day gaps can still surface backlog bugs.' },
           { label: 'Weekly', pros: 'Simple cadence; reasonable for stable teams.', cons: 'A week of staging activity is non-trivial; release reviews get heavy.' },
-          { label: 'Ad-hoc', pros: 'Ships when ready.', cons: 'Today; cadence drifts; backlogs grow.' },
-          { label: 'Monthly', pros: 'Few release events.', cons: 'Each release is a death-march; today\'s pattern at scale.' }
-        ]
-      },
-      { id: 'q8_2', text: 'Release windows — restricted to specific days/times?', type: 'checkbox',
-        options: ['No Friday afternoon releases',
-                  'No releases on weekends',
-                  'No releases in last 2 hours of working day',
-                  'Maintenance windows announced 48h ahead',
-                  'No restrictions'],
-        rationale: 'A Friday-afternoon prod incident is a Saturday-morning on-call event. Some restrictions are common-sense.',
-        note: 'Worth specifying: who can authorise exceptions, whether security hotfixes are exempt.'
-      },
-      { id: 'q8_3', text: 'Release-train owner per release', type: 'radio',
-        options: ['Named person per release (rota)',
-                  'Anyone who clicks merge owns it',
-                  'Always one senior engineer (single owner)',
-                  'Release-of-the-day rotation'],
-        rationale: 'A named owner watches the deploy, makes the rollback decision, drives the incident response if needed. Without one, a partial-prod state has no DRI and chaos follows.',
-        tradeoffs: [
-          { label: 'Rota', pros: 'Shares load; everyone learns.', cons: 'Owner-of-the-day might be junior to the problem.' },
-          { label: 'Anyone clicking merge', pros: 'No coordination cost.', cons: 'When merge-clicker is offline, who responds?' },
-          { label: 'Single senior owner', pros: 'Most expert; predictable.', cons: 'Single point of failure; burnout risk; bus factor 1.' }
+          { label: 'Ad-hoc', pros: 'Ships when ready.', cons: 'Cadence drifts; backlogs grow.' },
+          { label: 'Monthly', pros: 'Few release events.', cons: 'Each release is a death-march.' }
         ]
       },
       { id: 'q8_4', text: 'Approval gate on main — manual click before deploy fires?', type: 'radio',
@@ -872,53 +392,22 @@ const SECTIONS = [
                   'Yes for non-emergency; auto for hotfix'],
         rationale: 'A manual approval gate adds a deliberate moment between "merge" and "production deploy fires." Trivial to set up; massive risk reduction when something looks wrong at the last second.',
         tradeoffs: [
-          { label: 'Manual approval', pros: 'Deliberate moment; can be cancelled if last-second issue surfaces.', cons: 'Slight delay; approver must be available.' },
+          { label: 'Manual approval', pros: 'Deliberate moment; can be cancelled if a last-second issue surfaces.', cons: 'Slight delay; approver must be available.' },
           { label: 'Auto-deploy', pros: 'Fast.', cons: 'No chance to pause if something looks wrong post-merge.' },
           { label: 'Hybrid', pros: 'Fast hotfix path preserved.', cons: 'Two paths; boundary disputes.' }
-        ]
-      },
-      { id: 'q8_5', text: 'Pre-release smoke check on staging — what does the release owner verify?', type: 'textarea',
-        placeholder: '1. Open staging frontend — loads cleanly\n2. Sign in via test account — auth works\n3. Visit health dashboard — all green\n4. Check release-notification channel — last N staging deploys all success\n5. Skim release-notes draft (autogenerated from commit messages)\n6. Confirm migration / schema drift check is green on the release PR\n…',
-        rationale: 'A documented smoke check is the difference between a release that happens and a release that has been verified. Even a 5-step manual check beats none.',
-        note: 'Bonus: turn the list into a checkbox checklist in your release playbook that the owner literally ticks off.'
-      },
-      { id: 'q8_6', text: 'Release notes — how generated, where stored?', type: 'radio',
-        options: ['Autogenerated from commit messages on the staging→main PR',
-                  'Manually summarised by release owner',
-                  'Slack message in #development-notifications',
-                  'CHANGELOG.md committed to repo'],
-        rationale: 'Without release notes, "what changed in the release?" is an archaeology project. The cheapest route: an autogenerated summary on the PR body.',
-        tradeoffs: [
-          { label: 'Auto from commits', pros: 'Free; always present.', cons: 'Quality depends on commit messages.' },
-          { label: 'Manual summary', pros: 'Curated; readable.', cons: 'Effort; sometimes skipped.' },
-          { label: 'Slack', pros: 'Discoverable in real-time.', cons: 'Lost to Slack scroll; no permanent record.' },
-          { label: 'CHANGELOG.md', pros: 'In-repo; versioned.', cons: 'Manual upkeep; release-time chore.' }
-        ]
-      },
-      { id: 'q8_7', text: 'Maximum allowed PR count per release', type: 'radio',
-        options: ['No cap',
-                  '≤ 50 PRs',
-                  '≤ 20 PRs',
-                  '≤ 10 PRs — release sooner if larger'],
-        rationale: 'Today\'s release had 1,500+ commits across ~50 PRs and 242 migrations. A cap forces the cadence question to be answered in practice.',
-        tradeoffs: [
-          { label: 'No cap', pros: 'Flexible.', cons: 'Today; releases grow without bound.' },
-          { label: '≤ 50', pros: 'Catches truly outlier releases.', cons: 'Today\'s release was ~50, so this isn\'t much of a cap.' },
-          { label: '≤ 20', pros: 'Forces sub-weekly cadence at modest team size.', cons: 'Some weeks naturally see more.' },
-          { label: '≤ 10', pros: 'Daily-ish cadence forced.', cons: 'Process change required.' }
         ]
       }
     ]
   },
   { id: 's9', title: '9. Rollback & incident protocol',
-    purpose: 'What today\'s session needed and didn\'t have. The half-applied production state went on for hours before there was a clear protocol. Capturing it here means the next time it happens, the playbook is on disk.',
+    purpose: 'What you reach for when a deploy goes half-applied. Decide the meaning of "rollback" and the line where you stop and escalate — before the incident, not during it.',
     questions: [
       { id: 'q9_1', text: 'Rollback definition — what does "roll back" actually mean here?', type: 'radio',
         options: ['Revert the merge commit on main + redeploy',
                   'Restore DB from a point-in-time snapshot + revert main',
                   'Forward-fix only (migrations are forward-only; no rollback)',
                   'Depends on the failure mode (decision tree in the playbook)'],
-        rationale: 'Postgres migrations are effectively forward-only. "Roll back" is a slippery term — it can mean reverting code, restoring DB state, or both. Be explicit.',
+        rationale: '"Roll back" is a slippery term — it can mean reverting code, restoring DB state, or both. Postgres migrations are effectively forward-only, so be explicit.',
         tradeoffs: [
           { label: 'Revert merge + redeploy', pros: 'Code goes back; standard git operation.', cons: 'DB stays forward; potential schema/code mismatch.' },
           { label: 'PITR snapshot + revert', pros: 'Both code and DB reverse.', cons: 'Data loss between snapshot and incident; complex.' },
@@ -926,122 +415,35 @@ const SECTIONS = [
           { label: 'Decision tree', pros: 'Right tool per situation.', cons: 'Needs the tree documented; cognitive overhead during incidents.' }
         ]
       },
-      { id: 'q9_2', text: 'Half-deploy recovery protocol (today\'s exact scenario)', type: 'textarea',
-        placeholder: '1. Stop further deploys (disable workflow or branch-protect main)\n2. Establish ground truth: which migrations applied, which edge functions deployed, which frontend version is live\n3. Decide: forward-fix vs rollback — see decision tree\n4. Communicate state to team in #incidents\n5. If forward-fixing: each fix gets its own PR + reviewer; no direct prod writes without authoriser\n6. Verify each fix on staging before main\n…',
-        rationale: 'Today\'s incident played out without a playbook. The next one will benefit from one.',
-        note: 'The playbook lives at `docs/sdlc/playbooks/hotfix.md`. This question fills in the protocol steps.'
-      },
       { id: 'q9_3', text: 'Decision tree — when to STOP and escalate vs forward-fix', type: 'textarea',
-        placeholder: 'STOP and escalate if:\n  - 2+ hotfix attempts have failed\n  - The next fix would touch production schema_migrations directly\n  - The failure mode is not understood\n  - Customers are reporting impact\n\nForward-fix is acceptable if:\n  - Each fix has a reviewer (not just author)\n  - Each fix has been verified on staging\n  - The next failure mode is reasoned about and bounded\n…',
-        rationale: 'Today I made 3+ hotfix attempts before stopping. A clearer "stop" line saves the team from agent-driven cascades.',
-        note: 'The decision should be: forward-fix is fine until the third attempt or until you\'re modifying production data directly — then stop.'
-      },
-      { id: 'q9_4', text: 'Comms during incident — channel, who pages, customer-facing?', type: 'textarea',
-        placeholder: 'Internal: #incidents Slack channel (or equivalent)\nPager: PagerDuty rota or @oncall ping\nCustomer-facing: status page (e.g. status.example.com) updated by on-call\nPost-incident retro: within 7 days, written, stored under docs/incidents/',
-        rationale: 'No comms plan = chaos. The team should know exactly where to look during an incident.',
-        note: 'Worth deciding: who has authority to update the customer-facing status page, what the SLA is for the first update.'
-      },
-      { id: 'q9_5', text: 'Frontend/backend coupling during incident — should main deploys gate Railway frontend rebuild on db-migrations success?', type: 'radio',
-        options: ['Yes — Railway must not redeploy frontend if db-migrations or edge-functions failed',
-                  'No — Railway independent (current)'],
-        rationale: 'Same question as §7 Q11. Repeated here because it\'s also a core incident-recovery question: today the frontend rebuilt and served new JS while migrations were half-applied.',
-        tradeoffs: [
-          { label: 'Gated', pros: 'Prevents today\'s exact failure mode.', cons: 'Coupling = harder rollback; both must succeed or both stay back.' },
-          { label: 'Independent', pros: 'Frontend ships regardless.', cons: 'Today.' }
-        ]
-      },
-      { id: 'q9_6', text: 'Post-incident review — required, template, where stored?', type: 'textarea',
-        placeholder: 'Required after every production-impacting incident.\nTemplate: docs/sdlc/templates/incident-retro.md\nStored: docs/incidents/<date>-<slug>.md\nReview: at next team standup; action items tracked in dev-hub',
-        rationale: 'A retro template means the questions get asked the same way every time. The single most valuable section is "what would we do differently?" — capture it while it\'s fresh.'
+        placeholder: 'STOP and escalate if:\n  - 2+ hotfix attempts have failed\n  - The next fix would touch production data directly\n  - The failure mode is not understood\n  - Customers are reporting impact\n\nForward-fix is acceptable if:\n  - Each fix has a reviewer (not just author)\n  - Each fix has been verified on staging\n…',
+        rationale: 'A clear "stop" line saves the team from agent-driven or panic-driven hotfix cascades.',
+        note: 'A good default: forward-fix is fine until the third attempt or until you are modifying production data directly — then stop.'
       }
     ]
   },
   { id: 's10', title: '10. Observability & on-call',
-    purpose: 'How does anyone know the system is broken? Today the production deploy failure was visible in Slack but nobody was actively watching. Define monitoring + on-call so an incident has a known first-responder.',
+    purpose: 'How anyone knows the system is broken, and who responds. An incident needs a known first-responder, not a hope that someone is watching the channel.',
     questions: [
-      { id: 'q10_1', text: 'Production deploy alerting beyond Slack', type: 'radio',
-        options: ['Slack only (current)',
-                  'Slack + PagerDuty pager on deploy failure',
-                  'Slack + email to release-train owner',
-                  'No alerting'],
-        rationale: 'Today\'s deploy failure surfaced in Slack at 07:23 but I was the one chasing — there was no proactive alert to a human. A pager-level alert ensures a human sees it.',
-        tradeoffs: [
-          { label: 'Slack only', pros: 'Free; default.', cons: 'Easily missed in busy channels.' },
-          { label: 'Slack + Pager', pros: 'Wakes someone up.', cons: 'Pager fatigue; needs the rota.' },
-          { label: 'Slack + email', pros: 'Lower-friction than pager.', cons: 'Emails get ignored in floods.' }
-        ]
-      },
       { id: 'q10_2', text: 'On-call rota', type: 'textarea',
         placeholder: 'Primary on-call: weekly rota among [Senior eng 1], [Senior eng 2], [Senior eng 3]\nSecondary on-call: opposite person from primary\nHandoff: Mondays 09:00 UTC in #dev-handoff\nTooling: Slack @oncall ping; PagerDuty if escalated\nHours: business hours; out-of-hours by escalation only',
         rationale: 'Without a documented rota, "who responds at 2am?" has no answer. Even a basic primary/secondary rota is enough.',
         note: 'Worth specifying: handoff ritual, tools, scope (deploy failures? customer reports? security alerts?), out-of-hours expectations.'
-      },
-      { id: 'q10_3', text: 'Health surface — who reads the system-health dashboard, when?', type: 'textarea',
-        placeholder: 'Reviewed: every morning by on-call as part of handoff\nDashboards: heartbeat (per-feature), cron health, hosting services, API uptime\nAlerting: red tiles trigger Slack notification via watchdog\nOwnership: feature owners triage red tiles in their domain',
-        rationale: 'The page exists. Whether it\'s actively read is a different question. Make it a documented ritual.',
-        note: 'If the dashboard is not being looked at, that means the alerts ARE the signal. Decide whether the dashboard is decorative or actually load-bearing.'
-      },
-      { id: 'q10_4', text: 'Cron registry review cadence', type: 'radio',
-        options: ['Weekly review of red rows',
-                  'Quarterly audit of every row',
-                  'Only on heartbeat-watchdog alerts',
-                  'No review'],
-        rationale: 'The registry has ~80 rows. Without a review cadence, dead crons accumulate (today\'s GHA cost PRs found `qa-shadow-comparator` that had been red for 16 days unnoticed).',
-        tradeoffs: [
-          { label: 'Weekly red review', pros: 'Catches drift early.', cons: 'Small ongoing time cost.' },
-          { label: 'Quarterly audit', pros: 'Periodic full sweep.', cons: '3 months of drift between audits.' },
-          { label: 'Alert-driven', pros: 'No proactive cost.', cons: 'Silent failures stay silent.' }
-        ]
-      },
-      { id: 'q10_5', text: 'Customer impact signal — how do we know a deploy has affected real users?', type: 'textarea',
-        placeholder: 'Sentry frontend + backend errors (rate alerting)\nSlack notification when error rate > N/min\nApplication-side analytics — drop in active users\nDirect customer reports via Intercom\nManual smoke test post-release\n…',
-        rationale: 'Deploy succeeded ≠ users are happy. Today\'s deploy "succeeded" in the workflow sense but production was half-functional. A user-side signal closes the loop.',
-        note: 'Sentry + an error-rate alert is the minimum viable. Better: a per-feature usage dashboard with deploy markers.'
-      },
-      { id: 'q10_6', text: 'Heartbeat watchdog — what alert path when it fires?', type: 'textarea',
-        placeholder: 'Watchdog → Slack #platform-alerts → on-call pinged\nThreshold: ≥ 3 consecutive missed heartbeats\nResponse SLA: acknowledged within 15 min during business hours\nEscalation: ping secondary if primary doesn\'t ack within 30 min',
-        rationale: 'The watchdog exists. The alert path needs documentation so when it fires at 2am, the response is automatic.'
-      },
-      { id: 'q10_7', text: 'AI in operations — can AI analyze telemetry and execute runbook/remediation actions (scaling, restarts, traffic shifts), and what approval gate applies?', type: 'radio',
-        options: ['AI detects + recommends only; a human approves and executes every action',
-                  'AI auto-executes pre-approved low-risk actions; humans approve the rest',
-                  'AI fully auto-remediates within defined guardrails',
-                  'No AI in ops — alerts go straight to on-call'],
-        rationale: 'AI-DLC\'s Operations phase has AI analyze metrics, logs, and traces to detect anomalies and predict SLA violations, then propose runbook actions — executing only when a developer approves, with the developer acting as validator. Decide how much autonomy you grant before an incident, not during one.',
-        tradeoffs: [
-          { label: 'Recommend-only', pros: 'Human reviews every action; safest.', cons: 'Slower MTTR; human-in-loop at 2am.' },
-          { label: 'Tiered (auto low-risk)', pros: 'Fast on safe actions; human gate where it matters.', cons: 'Requires a clear, maintained risk classification of actions.' },
-          { label: 'Auto-remediate', pros: 'Fastest recovery; no human latency.', cons: 'Guardrail gaps let AI take wrong action at scale; hard to audit.' },
-          { label: 'No AI', pros: 'Fully understood paths.', cons: 'Forgoes AI\'s anomaly-detection and triage speed.' }
-        ]
       }
     ]
   },
   { id: 's11', title: '11. Exception & escalation flow',
-    purpose: 'When the standard SDLC must be bypassed — security hotfix, customer-down event, off-hours emergency. The exceptions become the new normal if they have no protocol. Codify them.',
+    purpose: 'When the standard SDLC must be bypassed. The exceptions become the new normal if they have no protocol — codify the emergency path.',
     questions: [
       { id: 'q11_1', text: 'Genuine emergency protocol (sub-1-hour patch needed)', type: 'textarea',
         placeholder: '1. Declare incident in #incidents (any engineer can declare)\n2. Named authoriser approves the bypass ([Senior eng 1] or [Senior eng 2])\n3. Hotfix branch off main, smallest possible change\n4. Skip review SLA — author + authoriser is enough\n5. Deploy directly to main\n6. Post-event PR within 24h documenting what was done\n7. Retro within 7 days\n…',
         rationale: 'The emergency protocol IS the SDLC during a crisis. Documenting it ahead of time prevents "what do we do?" being the bottleneck.',
         note: 'Should be tight: who can declare, who must approve, what audit trail must exist, what happens if you skip any step.'
-      },
-      { id: 'q11_2', text: 'Direct DB writes — when allowed (list every blessed case)', type: 'textarea',
-        placeholder: 'Allowed:\n  - Recovering a stuck cron (UPDATE a tracking table to disable a job)\n  - Backfilling a tracking-table row when the source migration applied directly (reconciliation)\n  - During declared incident, with authoriser\n\nNot allowed:\n  - Bulk data changes (must go through migration)\n  - Constraint additions (must go through migration)\n  - Anything affecting customer data without authoriser',
-        rationale: 'A clear allow-list (not a deny-list) makes "is this OK?" answerable. Without it, every situation feels like an exception.',
-        note: 'Worth specifying: the audit trail required for each blessed case (Slack post? PR within X hours? Both?).'
-      },
-      { id: 'q11_3', text: 'MCP dispatch policy — per environment', type: 'textarea',
-        placeholder: 'Dev cloud:    Permissive (default)\nStaging:      Allowed; paired commit within 4 hours; log to #dev-notifications\nProduction:   Forbidden without declared incident + named authoriser + post-event PR within 24h',
-        rationale: 'The Supabase MCP server\'s `apply_migration` tool is convenient and dangerous. Per-env policy keeps it useful in dev/staging while locking down prod.'
-      },
-      { id: 'q11_4', text: 'CI bypass — when may staging deploy bypass GH Actions?', type: 'textarea',
-        placeholder: 'Allowed:\n  - GH Actions outage > 30 min\n  - CI billing failure\n  - Security hotfix where CI gate would delay\n\nProtocol:\n  - Use `predeploy` skill locally (mirror CI checks)\n  - All checks must pass locally\n  - Push directly to staging\n  - Slack post in #dev-notifications announcing bypass\n  - Standard release flow resumes once CI is healthy',
-        rationale: 'The `predeploy` skill exists exactly for this. Documenting when it\'s acceptable to use prevents normalisation of CI bypass.'
       }
     ]
   },
   { id: 's12', title: '12. Metrics & continuous improvement',
-    purpose: 'What gets measured improves. Pick a small set of metrics to track release health and engineering effectiveness, and where they\'re displayed.',
+    purpose: 'What gets measured improves. Pick a small set of metrics that create a real feedback loop on release health.',
     questions: [
       { id: 'q12_1', text: 'DORA metrics to track', type: 'checkbox',
         options: ['Lead time for changes (commit → prod)',
@@ -1049,66 +451,13 @@ const SECTIONS = [
                   'Change failure rate (% releases that need hotfix or rollback)',
                   'MTTR (mean time to recovery from incident)',
                   'None — too much overhead for team size'],
-        rationale: 'DORA metrics are the de-facto standard. Tracking even one of them creates a feedback loop. Pick at least the two that matter most for the team\'s current pain.',
-        note: 'For today\'s pain (long release backlogs, partial deploys): deploy frequency + change failure rate are the most informative.'
-      },
-      { id: 'q12_2', text: 'GHA cost dashboard — review cadence', type: 'radio',
-        options: ['Weekly (on-call reviews)',
-                  'Monthly (release owner reviews)',
-                  'Quarterly',
-                  'Only when bills go up'],
-        rationale: 'The CI dashboard at `/platform/dev/migrations?tab=ci-pipeline` shows real costs. Without a review cadence, cost creep is silent.',
-        tradeoffs: [
-          { label: 'Weekly', pros: 'Tight feedback.', cons: 'Possibly excessive.' },
-          { label: 'Monthly', pros: 'Aligns with billing cycle.', cons: 'A month of cost drift can be expensive.' },
-          { label: 'Quarterly', pros: 'Low overhead.', cons: 'Drift can balloon.' },
-          { label: 'Reactive', pros: 'No process.', cons: 'Today; surprises bill the team.' }
-        ]
-      },
-      { id: 'q12_3', text: 'Migration drift metric — track over time?', type: 'radio',
-        options: ['Yes — count of orphans + out-of-order migrations per release, charted',
-                  'Yes — incident retros only',
-                  'No — too noisy to track'],
-        rationale: 'Today\'s release surfaced 1 orphan + 14 out-of-order migrations. Tracking this number over releases shows whether the governance changes are working.'
-      },
-      { id: 'q12_4', text: 'Release retro cadence', type: 'radio',
-        options: ['Every release (5-minute Slack thread)',
-                  'Only after incidents',
-                  'Quarterly summary across releases',
-                  'None'],
-        rationale: 'Every-release retros are low-friction and catch slow-burn issues. Only-on-incidents misses near-misses.',
-        tradeoffs: [
-          { label: 'Every release', pros: 'Compounding learning; near-misses captured.', cons: 'Cultural overhead.' },
-          { label: 'Incident only', pros: 'Focused.', cons: 'Misses "almost" stories.' },
-          { label: 'Quarterly', pros: 'Pattern view.', cons: 'Loses specifics.' }
-        ]
-      },
-      { id: 'q12_5', text: 'In an AI-accelerated workflow, do effort-based metrics (story points, velocity) still mean anything — or do you track delivered business value instead?', type: 'radio',
-        options: ['Replace velocity with business-value / outcome metrics',
-                  'Keep velocity but add business-value tracking alongside',
-                  'Keep velocity as-is',
-                  'No effort metrics tracked today'],
-        rationale: 'AI-DLC argues that when AI collapses the boundary between simple, medium, and hard tasks, effort estimation and velocity lose their meaning, and proposes tracking Business Value instead. Worth deciding before your dashboards quietly keep measuring story points that no longer correlate with anything.',
-        tradeoffs: [
-          { label: 'Business value', pros: 'Measures outcomes, not motion; survives AI speed-up.', cons: 'Harder to define and attribute than points.' },
-          { label: 'Both', pros: 'Keeps a familiar trend while building the new signal.', cons: 'Two metrics to maintain; velocity may mislead.' },
-          { label: 'Velocity as-is', pros: 'Zero change; comparable history.', cons: 'Increasingly meaningless as AI flattens task sizing.' },
-          { label: 'None', pros: 'No overhead.', cons: 'No feedback loop on whether AI speed translates to value.' }
-        ]
-      },
-      { id: 'q12_6', text: 'Autonomous-agent delivery metrics — which do you track, beyond DORA, for AI-run work?', type: 'checkbox',
-        options: ['Bolt success rate — % of autonomous tasks finishing without human rescue',
-                  'Churn rate — iterations per task (high = weak completion criteria)',
-                  'Criteria escape rate — defects found after deploy despite passing gates',
-                  'Cycle time — intent → production',
-                  'None — DORA + retros are enough'],
-        rationale: 'AI-DLC 2026 proposes outcome metrics tuned to autonomous execution. Bolt success rate and churn rate tell you whether your Completion Criteria are actually good (lots of churn = vague criteria); criteria escape rate tells you whether your gates catch defects or just feel reassuring. These complement DORA rather than replace it.',
-        note: 'High churn or escape rate almost always traces back to weak or incomplete Completion Criteria — see §14. Track these only if you actually run autonomous tasks (§14).'
+        rationale: 'DORA metrics are the de-facto standard. Tracking even one creates a feedback loop. Pick at least the two that matter most for the team\'s current pain.',
+        note: 'For long release backlogs and partial deploys, deploy frequency + change failure rate are the most informative.'
       }
     ]
   },
   { id: 's13', title: '13. Living-doc rules',
-    purpose: 'How this document stays alive. Most SDLC docs die because they\'re written once and never reviewed. Pick rules that make staleness obvious.',
+    purpose: 'How this document stays alive. Most SDLC docs die because they are written once and never reviewed. Pick the rule that makes staleness obvious.',
     questions: [
       { id: 'q13_1', text: 'Update cadence', type: 'radio',
         options: ['Quarterly review + after every incident',
@@ -1121,46 +470,11 @@ const SECTIONS = [
           { label: 'Quarterly', pros: 'Predictable.', cons: 'Incident lessons might wait.' },
           { label: 'Incident only', pros: 'Lowest proactive cost.', cons: 'Slow-burn drift uncaptured.' }
         ]
-      },
-      { id: 'q13_2', text: 'Edit process — PR like code, or wiki-style?', type: 'radio',
-        options: ['PR with review (same flow as any code change)',
-                  'Wiki-style direct edits',
-                  'PR for substantive changes, direct edits for typos'],
-        rationale: 'Treating the doc like code means it has the same governance as the rules it describes. The right answer mostly.',
-        tradeoffs: [
-          { label: 'PR with review', pros: 'High signal; everyone can see changes.', cons: 'Higher friction for typo fixes.' },
-          { label: 'Wiki-style', pros: 'Frictionless.', cons: 'Changes happen without anyone noticing.' },
-          { label: 'Hybrid', pros: 'Right-sized.', cons: 'Boundary disputes.' }
-        ]
-      },
-      { id: 'q13_3', text: 'Decision log — record decisions + alternatives considered?', type: 'radio',
-        options: ['Yes — header table on every section ("decided X, alternatives Y/Z considered")',
-                  'Yes — separate `docs/decisions/` ADR-style',
-                  'No — current text reflects the current decision'],
-        rationale: 'Without a decision log, "why did we choose X?" requires archaeology. ADR-style is the gold standard.',
-        tradeoffs: [
-          { label: 'Inline', pros: 'Visible alongside the decision.', cons: 'Section bloat.' },
-          { label: 'Separate ADR', pros: 'Clean main doc; dedicated history.', cons: 'Two places to maintain.' },
-          { label: 'None', pros: 'No overhead.', cons: 'Future engineers re-fight settled debates.' }
-        ]
-      },
-      { id: 'q13_4', text: 'Onboarding integration — when do new devs read this doc?', type: 'radio',
-        options: ['Day 1 — required reading before first PR',
-                  'In onboarding checklist (within first week)',
-                  'When they hit a question the doc answers',
-                  'Optional — culture > docs'],
-        rationale: 'Docs that aren\'t read might as well not exist. Day-1 reading is the strongest signal; later is fine if there\'s a checklist.',
-        tradeoffs: [
-          { label: 'Day 1 required', pros: 'Sets expectations early; lowest "didn\'t know" gap.', cons: 'Overwhelming on day 1.' },
-          { label: 'First-week checklist', pros: 'Phased; absorbed alongside actual work.', cons: 'Some engineers skip it.' },
-          { label: 'Hit-driven', pros: 'Reading is relevant.', cons: 'Engineers may not realise there\'s a doc.' },
-          { label: 'Optional', pros: 'Cultural; doesn\'t feel mandated.', cons: 'New joiners default to "do whatever."' }
-        ]
       }
     ]
   },
   { id: 's14', title: '14. AI-Driven Development Lifecycle (AI-DLC)',
-    purpose: 'Where AI sits in your build process. As AI moves from autocomplete to orchestrating planning, decomposition, design, and testing — and increasingly running tasks autonomously — the lifecycle needs explicit rules for what AI proposes, where a human must approve, how much autonomy each task gets, and how AI-generated artefacts are governed. Framed on AWS\'s AI-Driven Development Lifecycle (AI-DLC) and the autonomous-agent practices of AI-DLC 2026 (which in turn build on Anthropic\'s harness-design research). Skip this section if AI is not part of your workflow.',
+    purpose: 'Where AI sits in your build process — what it proposes, where a human must approve, and how much autonomy each task gets. Framed on AWS\'s AI-DLC and the autonomous-agent practices of AI-DLC 2026 (which build on Anthropic\'s harness-design research). Skip this section if AI is not part of your workflow.',
     questions: [
       { id: 'q14_1', text: 'AI posture — where on the spectrum is the team today?', type: 'radio',
         options: ['AI-Assisted — humans do the work; AI augments fine-grained tasks (autocomplete, snippets)',
@@ -1184,88 +498,6 @@ const SECTIONS = [
                   'Operational remediation actions'],
         rationale: 'AI-DLC\'s central safeguard is human validation acting as a "loss function" — catching and pruning wrong or wasteful work before it snowballs downstream. Decide explicitly where the gate sits rather than letting it be implicit per-engineer.',
         note: 'Fewer gates = faster, but more room for a single bad AI assumption to propagate. Put gates where a wrong call is expensive or hard to reverse.'
-      },
-      { id: 'q14_3', text: 'Accountability — who holds final responsibility for AI-generated code and decisions?', type: 'radio',
-        options: ['The developer / PO who approved it — same accountability as if they wrote it',
-                  'Shared / team-level — no single named owner',
-                  'Unclear / not defined'],
-        rationale: 'AI-DLC holds that developers retain ultimate responsibility for validation, decision-making, and oversight. If accountability is fuzzy, approvals decay into rubber-stamps and the "loss function" stops working.',
-        tradeoffs: [
-          { label: 'Approver owns it', pros: 'Keeps validation meaningful; clear escalation.', cons: 'Approvers must genuinely understand AI output, not skim it.' },
-          { label: 'Shared', pros: 'No single bottleneck.', cons: 'Diffuse responsibility; encourages rubber-stamping.' },
-          { label: 'Unclear', pros: '—', cons: 'Nobody owns failures; the default failure mode.' }
-        ]
-      },
-      { id: 'q14_4', text: 'Work decomposition model — how are high-level intents broken into deliverable work?', type: 'radio',
-        options: ['AI proposes Intent → Units (independent functional blocks) → tasks; humans refine',
-                  'Humans decompose manually into epics / stories; AI helps draft',
-                  'Ad-hoc — no consistent decomposition model'],
-        rationale: 'AI-DLC structures work as Intent → Unit → Bolt: AI proposes a breakdown into loosely-coupled, independently-deployable Units (analogous to DDD subdomains or Scrum epics) and humans validate. A consistent model is what lets AI carry accurate context from one step to the next.',
-        tradeoffs: [
-          { label: 'AI-proposed Units', pros: 'Fast; AI applies cohesion/coupling heuristics; parallelizable.', cons: 'Humans must catch over- and under-engineered splits.' },
-          { label: 'Human-decomposed', pros: 'Full control; familiar.', cons: 'Forgoes AI\'s decomposition speed; the slow part stays slow.' },
-          { label: 'Ad-hoc', pros: 'No process overhead.', cons: 'Inconsistent context; AI re-derives structure each time.' }
-        ]
-      },
-      { id: 'q14_5', text: 'Iteration cadence — what is your build→validate cycle length with AI?', type: 'radio',
-        options: ['Hours — multiple validated increments per day',
-                  'Days — a few validated increments per week',
-                  'Weeks — traditional sprint cadence',
-                  'No fixed cadence'],
-        rationale: 'AI-DLC rebrands Sprints as "Bolts" to signal that AI-driven cycles are continuous and measured in hours or days, not weeks. If your cadence is still multi-week, AI is probably being retrofitted into a pre-AI process rather than driving it.',
-        tradeoffs: [
-          { label: 'Hours', pros: 'Tight feedback; tiny blast radius per change.', cons: 'Demands real-time validation and strong automation.' },
-          { label: 'Days', pros: 'Fast but humane; realistic for most teams.', cons: 'Still requires disciplined gates to stay safe.' },
-          { label: 'Weeks', pros: 'Familiar rituals (standups, retros) still fit.', cons: 'Cadence, not AI, becomes the bottleneck.' },
-          { label: 'No cadence', pros: 'Flexible.', cons: 'No rhythm to validation; work batches up.' }
-        ]
-      },
-      { id: 'q14_6', text: 'Design technique in the core — which engineering design method does AI apply during planning/design by default?', type: 'radio',
-        options: ['Domain-Driven Design (DDD) — bounded contexts, aggregates, domain events',
-                  'Test-Driven Development (TDD)',
-                  'Behaviour-Driven Development (BDD)',
-                  'None specified — left to each engineer'],
-        rationale: 'AI-DLC argues that leaving design technique out of scope (as Scrum/Kanban do) created the quality "whitespace" behind enormous software-quality costs, so it bakes a chosen technique (DDD/BDD/TDD flavours) into the core for AI to apply consistently. Picking one gives AI a stable modelling target.',
-        tradeoffs: [
-          { label: 'DDD', pros: 'Right-sized bounded contexts → parallel, independently-deployable work.', cons: 'Learning curve; overkill for simple CRUD.' },
-          { label: 'TDD', pros: 'Tests drive design; high confidence.', cons: 'Slower upfront; weak on system-level structure.' },
-          { label: 'BDD', pros: 'Behaviour/acceptance shared with stakeholders.', cons: 'Scenario maintenance overhead.' },
-          { label: 'None', pros: 'No imposed method.', cons: 'AI output structure varies per engineer; the whitespace AI-DLC warns about.' }
-        ]
-      },
-      { id: 'q14_7', text: 'Collaboration ritual — how does the team review and refine AI-proposed requirements and designs?', type: 'radio',
-        options: ['Mob session — whole team (PO, devs, QA) on a shared screen refining AI output together',
-                  'Async review — AI output shared in a channel, commented individually',
-                  'Solo — one owner validates AI output alone',
-                  'No defined ritual'],
-        rationale: 'AI-DLC replaces long sequential handoffs with mob rituals — "Mob Elaboration" in Inception and "Mob Construction" in build — where the team aligns with each other and with the AI in real time, condensing weeks of sequential work into hours.',
-        tradeoffs: [
-          { label: 'Mob', pros: 'Deep, immediate alignment; trade-offs debated where they\'re visible.', cons: 'Expensive to get everyone in one room/call at once.' },
-          { label: 'Async', pros: 'Respects focus time; written trail.', cons: 'Slower convergence; misalignment surfaces late.' },
-          { label: 'Solo', pros: 'Cheapest; no scheduling.', cons: 'One person\'s blind spots become the team\'s; weak validation.' },
-          { label: 'None', pros: '—', cons: 'AI output adopted unreviewed; drift between people.' }
-        ]
-      },
-      { id: 'q14_8', text: 'Artefact memory & traceability — are AI-generated artefacts (intents, stories, models, ADRs, test plans) persisted and linked?', type: 'radio',
-        options: ['Yes — persisted in the repo and linked for backward/forward traceability',
-                  'Persisted but not linked (no traceability between layers)',
-                  'Ephemeral — live only in chat history, not retained'],
-        rationale: 'AI-DLC treats persisted, linked artefacts as the AI\'s "context memory" — connecting domain-model elements back to the user stories that motivated them so AI retrieves the right context at each step. Ephemeral chat-only artefacts force AI to re-derive context (and re-introduce drift) every session.',
-        tradeoffs: [
-          { label: 'Persisted + linked', pros: 'AI gets accurate context; humans get traceability and audit.', cons: 'Discipline to keep links current as work changes.' },
-          { label: 'Persisted only', pros: 'At least a record exists.', cons: 'No way to follow a decision across layers; partial context.' },
-          { label: 'Ephemeral', pros: 'Zero upkeep.', cons: 'Context lost between sessions; drift and re-work compound.' }
-        ]
-      },
-      { id: 'q14_9', text: 'Risk governance for AI output — how do AI-generated plans and code get checked against organizational risk / compliance?', type: 'textarea',
-        placeholder: 'Risk Register entries that AI plans must reference\nMandatory static + dynamic security scans on AI-generated code\nLicense / dependency policy check\nData-privacy review (e.g. GDPR) for data-handling Units\nNamed owner who signs off risk before deploy\n…',
-        rationale: 'AI-DLC retains the Risk Register as a real-time check that AI-generated plans and code comply with organizational risk frameworks. Without it, AI velocity simply outruns compliance.',
-        note: 'AI-DLC also has AI auto-generate static/dynamic security and load tests, with humans validating the scenarios before execution — list which of those actually gate a release.'
-      },
-      { id: 'q14_10', text: 'Approved AI tooling — which agents/assistants are sanctioned, and is their use standardized?', type: 'textarea',
-        placeholder: 'Approved agents / IDEs: …\nWhere AI may run: local dev / CI / prod ops (which?)\nData & secrets AI tooling may NOT see: …\nStandard plan→approve→execute workflow: documented in …\nOwner of the AI-tooling standard: …',
-        rationale: 'AI-DLC adoption works best when the workflow is embedded in standard developer tooling rather than left to each engineer. Listing sanctioned tools and their boundaries prevents shadow-AI usage with unreviewed access to your code and secrets.',
-        note: 'The AI-DLC reference prompts follow a plan→approve→execute loop (AI writes a checkboxed plan, a human approves, then AI executes step by step). Worth standardizing so every engineer drives AI the same way.'
       },
       { id: 'q14_11', text: 'Per-task operating mode — how do you decide how much human involvement a given task/Bolt gets?', type: 'radio',
         options: ['Per task: Supervised (HITL), Observed (OHOTL), or Autonomous (AHOTL) by risk & clarity',
@@ -1292,17 +524,6 @@ const SECTIONS = [
           { label: 'Always', pros: 'Safe autonomy; agent self-corrects against real gates; audit trail emerges for free.', cons: 'Upfront effort to define verifiable criteria per task.' },
           { label: 'Risky-only', pros: 'Pragmatic; effort where it matters most.', cons: '"Simple" autonomous tasks run ungated — exactly where escapes hide.' },
           { label: 'Human-judged', pros: 'Flexible; no criteria to write.', cons: 'Self-evaluation bias; no backpressure; autonomy is unsafe.' }
-        ]
-      },
-      { id: 'q14_13', text: 'Context & orchestration economy — how do you manage what the AI sees, and how many agents you chain?', type: 'radio',
-        options: ['Role-scoped, lean context + few focused agents; watch the context budget',
-                  'Large shared context and/or many specialized agents chained together',
-                  'Whatever fits in the window — no explicit policy'],
-        rationale: 'Both AI-DLC 2026 and Anthropic\'s harness research warn that model quality degrades past ~40–60% context utilization (the "Dumb Zone", where information is "lost in the middle"), and that elaborate many-agent scaffolding (the "19-agent trap") loses context at every handoff. Selective, high-quality, role-scoped context with simple loops and good backpressure beats context-stuffing and complex orchestration.',
-        tradeoffs: [
-          { label: 'Lean + focused', pros: 'Higher output quality; cheaper; easier to debug.', cons: 'Requires curating context and clean handoff artifacts.' },
-          { label: 'Big context / many agents', pros: 'Feels thorough; everything "available".', cons: 'Dumb-zone degradation; handoff context loss; harder to debug.' },
-          { label: 'No policy', pros: '—', cons: 'Quality silently degrades as the window fills.' }
         ]
       }
     ]
@@ -1576,6 +797,74 @@ function exportJSON() {
   }, null, 2);
 }
 
+// Export the answers as a Claude Code skill (SKILL.md) so the heavy lifting —
+// applying and enforcing these SDLC decisions — happens inside Claude, not in CI.
+function exportClaudeSkill() {
+  const answers = getAnswers();
+  const answered = id => isAnswered(id, answers);
+  const get = id => answers[id];
+
+  function renderDecision(q) {
+    const v = get(q.id);
+    const label = q.text.split(' — ')[0].replace(/\?$/, '').trim();
+    if (Array.isArray(v)) {
+      return `- **${label}:**\n` + v.map(x => `  - ${x}`).join('\n');
+    }
+    if (typeof v === 'string' && v.includes('\n')) {
+      return `- **${label}:**\n` + v.split('\n').map(l => '  ' + l).join('\n');
+    }
+    return `- **${label}:** ${v}`;
+  }
+
+  const philosophy = answered('q1_6') ? get('q1_6') : '(operating philosophy not set — answer Q1.6)';
+  const owner = answered('q1_3') ? get('q1_3') : 'the SDLC doc owner';
+
+  let s = '';
+  s += '---\n';
+  s += 'name: team-sdlc\n';
+  s += 'description: >-\n';
+  s += "  Apply this team's SDLC rules (branching, code review, database migrations,\n";
+  s += '  CI/CD, release cadence, rollback, on-call, and AI-DLC). Use before opening or\n';
+  s += '  merging a PR, before writing or applying a database migration, before\n';
+  s += '  promoting staging to main / releasing, during an incident or rollback, and\n';
+  s += '  when running AI agents or generating code on this repository.\n';
+  s += '---\n\n';
+  s += '# Team SDLC — enforced by Claude\n\n';
+  s += `_Generated from the SDLC Discovery questionnaire on ${new Date().toISOString()}._  \n`;
+  s += `_Decision owner of record: ${owner}._\n\n`;
+  s += '## Prime directive\n\n';
+  s += `> ${philosophy}\n\n`;
+  s += 'When a request conflicts with a rule below, stop and surface the conflict to the user — do not silently route around it.\n\n';
+  s += '## When to apply this skill\n\n';
+  s += '- Before opening or merging a PR (branching, review, CI gates).\n';
+  s += '- Before writing or applying a database migration (the highest-risk area).\n';
+  s += '- Before promoting staging → main or releasing (cadence + approval gate).\n';
+  s += '- During an incident, half-deploy, or rollback.\n';
+  s += '- When running AI agents or generating code/tests on this repo.\n\n';
+  s += '## Rules\n\n';
+
+  let any = false;
+  for (const sec of SECTIONS) {
+    const answeredQs = sec.questions.filter(q => answered(q.id));
+    if (!answeredQs.length) continue;
+    any = true;
+    s += `### ${sec.title}\n\n`;
+    for (const q of answeredQs) s += renderDecision(q) + '\n';
+    s += '\n';
+  }
+  if (!any) s += '_No questions answered yet — fill in the questionnaire, then export again._\n\n';
+
+  s += '## How to enforce\n\n';
+  s += '1. Read the relevant rule(s) for the action at hand before acting.\n';
+  s += '2. If the action would violate a rule, refuse and explain which rule and why.\n';
+  s += '3. For migrations: verify the idempotency and rollback rules before proposing SQL.\n';
+  s += '4. For releases: confirm the approval-gate and cadence rules are satisfied.\n';
+  s += '5. For AI-driven work: respect the approval gates and per-task operating mode.\n';
+  s += '6. The team SDLC document remains the source of truth; this skill mirrors its decisions.\n';
+
+  return s;
+}
+
 function downloadFile(content, filename, mime) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -1590,8 +879,11 @@ function openModal(title, content) {
   document.getElementById('modalContent').textContent = content;
   document.getElementById('modalBg').classList.add('open');
   document.getElementById('modalDownload').onclick = () => {
-    const isMd = title.toLowerCase().includes('markdown');
-    downloadFile(content, isMd ? 'sdlc-discovery.md' : 'sdlc-discovery.json', isMd ? 'text/markdown' : 'application/json');
+    const t = title.toLowerCase();
+    let filename = 'sdlc-discovery.json', mime = 'application/json';
+    if (t.includes('skill')) { filename = 'SKILL.md'; mime = 'text/markdown'; }
+    else if (t.includes('markdown')) { filename = 'sdlc-discovery.md'; mime = 'text/markdown'; }
+    downloadFile(content, filename, mime);
   };
   document.getElementById('modalCopy').onclick = () => {
     navigator.clipboard.writeText(content);
@@ -1601,6 +893,7 @@ function openModal(title, content) {
 }
 function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
 
+document.getElementById('exportSkill').onclick = () => openModal('Claude skill export (SKILL.md)', exportClaudeSkill());
 document.getElementById('exportMd').onclick = () => openModal('Markdown export', exportMarkdown());
 document.getElementById('exportJson').onclick = () => openModal('JSON export', exportJSON());
 document.getElementById('modalClose').onclick = closeModal;

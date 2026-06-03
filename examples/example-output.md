@@ -193,6 +193,26 @@ Disagree? Open a PR amending this doc.
 - **Decision log:** ADR-style in `docs/decisions/`.
 - **Onboarding:** required reading in first-week checklist.
 
+## 14. AI-Driven Development Lifecycle (AI-DLC)
+
+- **Posture:** AI-Driven — AI proposes plans, decomposition, and designs; humans validate and approve. Not autonomous.
+- **Accountability:** the developer/PO who approves AI output owns it, exactly as if they wrote it.
+- **Mandatory human approval gates:** task decomposition (the plan) before execution · architecture/design (ADRs) · generated code before merge · release to production.
+- **Decomposition model:** AI proposes Intent → Units (loosely-coupled, independently-deployable) → tasks; humans refine.
+- **Cadence:** "Bolts" measured in days — a few validated increments per week.
+- **Design technique in the core:** Domain-Driven Design — bounded contexts, aggregates, domain events.
+- **Collaboration ritual:** mob session (PO + devs + QA) refining AI-proposed requirements/designs on a shared screen.
+- **Artefact memory:** intents, stories, domain models, ADRs, and test plans are persisted in the repo and linked for backward/forward traceability.
+- **Risk governance:**
+  - Every AI plan references applicable Risk Register IDs before execution.
+  - SAST + dependency/license scan gate all AI-generated code.
+  - GDPR review required for any Unit touching customer PII.
+  - Alex signs off risk before any prod release.
+- **Approved tooling:** Claude Code (IDE + CLI) and Copilot inline. AI may run in local dev + CI, never in prod ops without an incident declaration. AI must never see prod secrets, customer PII, or `DB_ADMIN_KEY`. Standard `plan→approve→execute` loop in `docs/ai/workflow.md`. Owner: Sam.
+- **Per-task operating mode:** chosen per Bolt by risk & clarity — Supervised (HITL) for novel/high-risk (new algorithms, schema migrations), Observed (OHOTL) for creative/subjective (UI/UX), Autonomous (AHOTL) for well-defined verifiable work (CRUD, docs, mechanical refactors). Default to more supervision when unsure.
+- **Completion Criteria:** every autonomous task carries machine-checkable "done" conditions (tests pass, coverage, perf/security thresholds) that gate it. The agent loops against these (backpressure) and cannot self-declare done. The workflow is the audit trail.
+- **Context & orchestration economy:** role-scoped, lean context and few focused agents; keep context utilization out of the "Dumb Zone" (~40–60%); avoid many-agent scaffolding that loses context at every handoff.
+
 ---
 
 ## Linked playbooks
